@@ -1,3 +1,5 @@
+import { SPECIAL_CHAPTER_CORE } from './headings.js';
+
 /**
  * 把文本里的特殊字符转成XML/HTML安全写法
  * 防止书名,章节名,正文里的<> & ” ’ 破坏EPUB的XML结构
@@ -29,7 +31,7 @@ function createSectionHeading(section) {
 
     if (section.type === "chapter") {
         const chapterTitlePattern = /^(第[一二三四五六七八九十百千万零〇两0-9]+[章节回篇]|Chapter\s+\d+)\s*(.*)$/i;
-        const specialChapterTitlePattern = /^(序章|楔子|前言|后记|尾声|番外(?:篇[一二三四五六七八九十百千万零〇两0-9]*|[一二三四五六七八九十百千万零〇两0-9]+)?|完本感言)(?:[：:]\s*|\s+)?(.*)$/i;
+        const specialChapterTitlePattern = new RegExp(`^(${SPECIAL_CHAPTER_CORE}|番外(?:篇[一二三四五六七八九十百千万零〇两0-9]*|[一二三四五六七八九十百千万零〇两0-9]+)?|完本感言|完结感言)(?:[：:]\\s*|\\s+)?(.*)$`, "i");
         const match =
             section.title.match(chapterTitlePattern) ||
             section.title.match(specialChapterTitlePattern);

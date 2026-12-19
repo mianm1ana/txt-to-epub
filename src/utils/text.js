@@ -1,4 +1,5 @@
 import { normalizeSections } from './hierarchy.js';
+import { SPECIAL_CHAPTER_CORE } from './headings.js';
 
 /**
  * 读取用户选择的TXT文件,并尽量自动识别编码
@@ -24,6 +25,23 @@ export async function decodeTxtFile(file, encoding = "auto") {
         // UTF-8 失败,就按中文最常见的GB18030(兼容GBK) 解码
         return new TextDecoder("gb18030").decode(buffer);
     }
+}
+
+// 常见盗版站/抓取工具插入的广告行。
+const SCRAPED_JUNK_PATTERNS = [
+    /^点击下载本站APP/,
+    /^已加入书签$/,
+    /^下载免费读$/,
+    /^为您提供大神.+最快更新/,
+    /提醒您：看完记得收藏/,
+    /^。\.$/,
+];
+const SPLIT_MARKER = /[（(]本章未完[！!]?[）)]/;
+// 只拦截长分隔线，保留 “***” “——” 这类场景转换符。
+const SEPARATOR_LINE = /^[-=_]{6,}$/;
+
+function isScrapedJunkLine(line) {
+    return SCRAPED_JUNK_PATTERNS.some((pattern) => pattern.test(line));
 }
 
 /**
@@ -55,8 +73,8 @@ export function parseBookSections(text) {
 
     const chineseNumber = "一二三四五六七八九十百千万零〇两0-9";
     const volumeCore = `第[${chineseNumber}]+[卷部]`;
-    const extraChapterCore = `(?:番外(?:篇[${chineseNumber}]*|[${chineseNumber}]+)?|完本感言)`;
-    const chapterCore = `(?:第[${chineseNumber}]+[章节回篇]|Chapter\\s+\\d+|序章|楔子|前言|后记|尾声|${extraChapterCore})`;
+    const extraChapterCore = `(?:番外(?:篇[${chineseNumber}]*|[${chineseNumber}]+)?|完本感言|完结感言)`;
+    const chapterCore = `(?:第[${chineseNumber}]+[章节回篇]|Chapter\\s+\\d+|${SPECIAL_CHAPTER_CORE}|${extraChapterCore})`;
     const maximumHeadingLength = 80;
 
     // 带括号的标题格式很明确，不要求前后必须有空行。
@@ -76,7 +94,7 @@ export function parseBookSections(text) {
     const colonChapterPattern = new RegExp(`^${chapterCore}[：:]\\s*\\S.*$`, "i");
     const spacedChapterPattern = new RegExp(`^${chapterCore}\\s+\\S.*$`, "i");
 
-    function isLikelyHeading(line, type) {
+    function isLikelyHeading(line, type, standalone = false) {
         if (line.length > maximumHeadingLength) {
             return false;
         }
@@ -100,9 +118,12 @@ export function parseBookSections(text) {
         }
 
         // 普通正文句子常带句号或分号，不应被当作标题。
-        if (/[。；;]/.test(line)) {
+        // 例外：顶格、前后都是空行的标题允许以单个句号结尾（如“第七十章 欲望的局限，原罪的诅咒。”）。
+        const checked = standalone ? line.replace(/。$/, "") : line;
+        if (/[。；;]/.test(checked)) {
             return false;
         }
+        line = checked;
 
         if (patterns.exact.test(line) || patterns.colon.test(line)) {
             return true;
@@ -148,10 +169,55 @@ export function parseBookSections(text) {
         beforeFirstHeading.length = 0;
     }
 
+    let pendingSplitLine = null;
+
     for (let index = 0; index < lines.length; index += 1) {
-        const line = lines[index].trim();
+        const rawLine = lines[index];
+        let line = rawLine.trim();
 
         if (!line) {
+            continue;
+        }
+
+        // 盗版站抓取残留：广告行直接丢弃。
+        if (isScrapedJunkLine(line)) {
+            continue;
+        }
+
+        // 正文中缩进的、与当前章节同名的标题（抓取站在章内/章末重复插入）直接丢弃。
+        if (currentSection?.type === "chapter" && /^\s/.test(rawLine)) {
+            const mirrored = normalizeHeading(line.replace(/免费阅读\.?$/, ""));
+            if (mirrored === normalizeHeading(currentSection.title)) {
+                continue;
+            }
+        }
+
+        // “(本章未完！)”把一句话截成两半：去掉标记，与下一行正文拼回去。
+        if (SPLIT_MARKER.test(line)) {
+            const rest = line.replace(SPLIT_MARKER, "").trim();
+            if (rest) {
+                pendingSplitLine = (pendingSplitLine ?? "") + rest;
+            }
+            continue;
+        }
+        const standalone = !/^\s/.test(rawLine)
+            && !lines[index - 1]?.trim()
+            && !lines[index + 1]?.trim();
+        const looksLikeHeading = isLikelyHeading(line, "volume") || isLikelyHeading(line, "chapter", standalone);
+
+        if (pendingSplitLine !== null && currentSection && looksLikeHeading) {
+            currentSection.paragraphs.push(pendingSplitLine);
+            pendingSplitLine = null;
+        }
+        if (pendingSplitLine !== null && currentSection) {
+            line = pendingSplitLine + line;
+            pendingSplitLine = null;
+            currentSection.paragraphs.push(line);
+            continue;
+        }
+
+        // 长分隔线（如 “------------”）是 TXT 章节分隔的格式残留，不进正文。
+        if (SEPARATOR_LINE.test(line)) {
             continue;
         }
 
@@ -180,7 +246,8 @@ export function parseBookSections(text) {
             continue;
         }
 
-        if (isLikelyHeading(line, "chapter")) {
+        if (isLikelyHeading(line, "chapter", standalone)) {
+            line = line.replace(/。$/, "");
             if (!foundHeading) {
                 addIntroIfNeeded();
             }

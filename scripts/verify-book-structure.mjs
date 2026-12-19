@@ -170,6 +170,80 @@ assert.match(
     /<h2 class="head"><span>完本感言<\/span><\/h2>/,
 );
 
+// 序幕 / 终幕 / 终章 / 完结感言，以及顶格独立成行、以句号结尾的标题。
+const specialHeadings = parseBookSections(`------------
+
+序幕 债务人
+
+    序幕正文。
+
+------------
+
+第七十章 欲望的局限，原罪的诅咒。
+
+    正文里的句子。
+第七十一章 这一句只是正文。
+    还是正文。
+
+终幕 来跳舞吧
+
+    终幕正文。
+
+终章 我们
+
+    终章正文。
+
+完结感言
+
+    感谢。`);
+
+assert.deepEqual(
+    specialHeadings.map((section) => section.title),
+    ["序幕 债务人", "第七十章 欲望的局限，原罪的诅咒", "终幕 来跳舞吧", "终章 我们", "完结感言"],
+);
+assert.deepEqual(specialHeadings[1].paragraphs, [
+    "正文里的句子。",
+    "第七十一章 这一句只是正文。",
+    "还是正文。",
+]);
+// 分隔线不残留在正文里。
+assert.deepEqual(specialHeadings[0].paragraphs, ["序幕正文。"]);
+
+// 抓取站残留：广告行、章内重复标题、“(本章未完！)”截断。
+const scraped = parseBookSections(`第七十一章 不死者俱乐部
+
+    “不死者……俱乐部。”
+
+    第七十一章 不死者俱乐部
+
+    已加入书签
+
+    下载免费读
+
+    点击下载本站APP,海量，免费畅读！
+
+    忽然，耐萨尼尔(本章未完！)
+
+    第七十一章 不死者俱乐部
+
+    陈述着，“这是代号。”
+
+    为您提供大神Andlao的《无尽债务》最快更新，为了您下次还能查看到本书的最快更新
+
+    第七十一章 不死者俱乐部免费阅读.
+
+第七十二章 夜族
+正文`);
+
+assert.deepEqual(
+    scraped.map((section) => section.title),
+    ["第七十一章 不死者俱乐部", "第七十二章 夜族"],
+);
+assert.deepEqual(scraped[0].paragraphs, [
+    "“不死者……俱乐部。”",
+    "忽然，耐萨尼尔陈述着，“这是代号。”",
+]);
+
 const withoutHeadings = parseBookSections("只有正文第一段\n只有正文第二段");
 assert.deepEqual(withoutHeadings, [{
     type: "chapter",
