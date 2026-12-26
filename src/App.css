@@ -877,6 +877,15 @@
   font-size: 17px;
 }
 
+.chapter-group {
+  display: flow-root;
+}
+
+/* The heading's bottom margin used to collapse with the first part or volume. */
+.contents-heading + .chapter-group > :first-child {
+  margin-top: 0;
+}
+
 .chapter-button {
   width: 100%;
   min-height: 38px;
