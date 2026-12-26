@@ -1,18 +1,25 @@
 import { SPECIAL_CHAPTER_CORE } from './headings.js';
 
+// eslint-disable-next-line no-control-regex
+const invalidXmlChars = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
+const needsXmlEscape = new RegExp(`${invalidXmlChars.source}|[&<>"']`);
+
 /**
  * 把文本里的特殊字符转成XML/HTML安全写法
  * 防止书名,章节名,正文里的<> & ” ’ 破坏EPUB的XML结构
  */
 export function escapeXml(value = "") {
-    return String(value)
-        // eslint-disable-next-line no-control-regex
-        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&apos;");
+    let text = String(value);
+    if (!needsXmlEscape.test(text)) return text;
+
+    text = text.replace(invalidXmlChars, "");
+    // 只替换实际出现的字符，先处理 &，避免二次转义后面生成的实体。
+    if (text.includes("&")) text = text.replace(/&/g, "&amp;");
+    if (text.includes("<")) text = text.replace(/</g, "&lt;");
+    if (text.includes(">")) text = text.replace(/>/g, "&gt;");
+    if (text.includes('"')) text = text.replace(/"/g, "&quot;");
+    if (text.includes("'")) text = text.replace(/'/g, "&apos;");
+    return text;
 }
 
 /**

@@ -2,7 +2,18 @@ import assert from 'node:assert/strict';
 import JSZip from 'jszip';
 import { PRESETS, DEFAULT_PRESET_ID, getPreset, createPreviewDocument } from '../src/presets/index.js';
 import { createEpub } from '../src/utils/epub.js';
+import { escapeXml } from '../src/utils/book-render.js';
 import { parseBookSections } from '../src/utils/text.js';
+
+assert.equal(escapeXml(), '');
+assert.equal(escapeXml(null), 'null');
+assert.equal(escapeXml({ toString: () => '甲<&>"\'乙' }), '甲&lt;&amp;&gt;&quot;&apos;乙');
+const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' };
+for (let code = 0; code <= 0xffff; code++) {
+    const char = String.fromCharCode(code);
+    const removed = (code < 32 && ![9, 10, 13].includes(code)) || code >= 0xfffe;
+    assert.equal(escapeXml(char), removed ? '' : (entities[char] ?? char));
+}
 
 assert.equal(new Set(PRESETS.map(p => p.id)).size, PRESETS.length);
 assert.equal(getPreset().id, DEFAULT_PRESET_ID);
