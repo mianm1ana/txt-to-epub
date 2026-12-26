@@ -134,7 +134,7 @@ async function checkSwitch(input, expectReuse) {
     lastBlob = result.blob;
 }
 async function original(preset, source = file, encoding = 'auto') {
-    const sections = await parseTxtFile(source, encoding, preset.id);
+    const sections = await parseTxtFile(source, encoding, preset);
     return { ...book, title: preset.name, author: preset.id, presetId: preset.id, sections };
 }
 for (const preset of PRESETS) await checkSwitch(await original(preset), true);
@@ -161,12 +161,12 @@ try {
     digestFailure.mock.restore();
 }
 await checkSwitch({ ...await original(second), cover: null }, false);
-const custom = { ...first, id: 'custom' };
-PRESETS.push(custom);
+const customPreset = { ...first, id: 'custom' };
+PRESETS.push(customPreset);
 try {
-    await checkSwitch({ ...await original(custom), cover: null }, false);
-    custom.renderSection = (section, index) => first.renderSection(section, index).replace('</body>', '<p>自定义</p></body>');
-    await checkSwitch({ ...await original(custom), cover: null }, false);
+    await checkSwitch({ ...await original(customPreset), cover: null }, false);
+    customPreset.renderSection = (section, index) => first.renderSection(section, index).replace('</body>', '<p>自定义</p></body>');
+    await checkSwitch({ ...await original(customPreset), cover: null }, false);
     await checkSwitch({ ...await original(first), cover: null }, false);
 } finally {
     PRESETS.pop();

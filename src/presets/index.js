@@ -28,8 +28,7 @@ function sharesNovelFormat(preset) {
     return builtins.includes(preset) && preset.parse === parseBookSections && preset.renderSection === createSectionXhtml;
 }
 
-export async function parseTxtFile(file, encoding, presetId) {
-    const preset = getPreset(presetId);
+export async function parseTxtFile(file, encoding, preset) {
     const bytes = await file.arrayBuffer();
     const sections = preset.parse(decodeTxt(bytes, encoding));
     if (sharesNovelFormat(preset) && crypto.subtle) {
