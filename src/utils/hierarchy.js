@@ -15,7 +15,7 @@ export function buildHierarchy(sections) {
             index,
             parentIndex: parent?.index ?? null,
             depth: parent ? parent.depth + 1 : 0,
-            // Undo snapshots can share immutable sections whose ancestry hasn't changed.
+            // Reuse immutable sections whose ancestry hasn't changed.
             section: section.partTitle === partTitle && section.volumeTitle === volumeTitle
                 ? section
                 : { ...section, partTitle, volumeTitle },

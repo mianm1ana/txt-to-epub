@@ -13,7 +13,7 @@
 | --- | --- |
 | TXT、标题、正文清洗 | `npm run verify:book-structure` |
 | 部卷章归属、导航 | `npm run verify:hierarchy` |
-| 纠错、合并、撤销快照 | `npm run verify:section-edit` |
+| 纠错、合并、撤销历史 | `npm run verify:section-edit` |
 | 封面 | `npm run verify:cover` |
 | 预设、XHTML 渲染 | `npm run verify:presets` |
 

@@ -12,7 +12,7 @@ import BookForm from './components/BookForm';
 
 import './App.css';
 import SectionEditor from './components/SectionEditor';
-import { editSection, mergeWithPrevious } from './utils/section-edit.js';
+import { editSection, mergeWithPrevious, recordSectionEdit, restoreSections } from './utils/section-edit.js';
 import { DEFAULT_PRESET_ID, getPreset } from './presets/index.js';
 import PresetPreview from './components/PresetPreview';
 
@@ -78,7 +78,7 @@ function App() {
   }
 
   function applySectionEdit(nextSections, nextIndex = selectedSectionIndex) {
-    setEditHistory(history => [...history.slice(-29), { sections, index: selectedSectionIndex }]);
+    setEditHistory(recordSectionEdit(editHistory, sections, selectedSectionIndex, nextIndex));
     setSections(nextSections);
     setSelectedSectionIndex(nextIndex);
     setEditRevision(value => value + 1);
@@ -89,7 +89,7 @@ function App() {
   function undoSectionEdit() {
     const previous = editHistory.at(-1);
     if (!previous) return;
-    setSections(previous.sections);
+    setSections(restoreSections(sections, previous));
     setSelectedSectionIndex(previous.index);
     setEditHistory(history => history.slice(0, -1));
     setEditRevision(value => value + 1);
