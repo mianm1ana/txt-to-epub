@@ -26,20 +26,13 @@ export async function decodeTxtFile(file, encoding = "auto") {
 }
 
 // 常见盗版站/抓取工具插入的广告行。
-const SCRAPED_JUNK_PATTERNS = [
-    /^点击下载本站APP/,
-    /^已加入书签$/,
-    /^下载免费读$/,
-    /^为您提供大神.+最快更新/,
-    /提醒您：看完记得收藏/,
-    /^。\.$/,
-];
+const SCRAPED_JUNK_LINE = /^(?:点击下载本站APP|已加入书签$|下载免费读$|为您提供大神.+最快更新|。\.$)/;
 const SPLIT_MARKER = /[（(]本章未完[！!]?[）)]/;
 // 只拦截长分隔线，保留 “***” “——” 这类场景转换符。
 const SEPARATOR_LINE = /^[-=_]{6,}$/;
 
 function isScrapedJunkLine(line) {
-    return SCRAPED_JUNK_PATTERNS.some((pattern) => pattern.test(line));
+    return SCRAPED_JUNK_LINE.test(line) || line.includes("提醒您：看完记得收藏");
 }
 
 /**
@@ -56,12 +49,14 @@ const VOLUME_CORE = `第[${CHINESE_NUMBER}]+[卷部]`;
 const EXTRA_CHAPTER_CORE = `(?:番外(?:篇[${CHINESE_NUMBER}]*|[${CHINESE_NUMBER}]+)?|完本感言|完结感言)`;
 const CHAPTER_CORE = `(?:第[${CHINESE_NUMBER}]+[章节回篇]|Chapter\\s+\\d+|${SPECIAL_CHAPTER_CORE}|${EXTRA_CHAPTER_CORE})`;
 const MAXIMUM_HEADING_LENGTH = 80;
-const PART_HEADING_PATTERN = new RegExp(`^[【\\[［《]?\\s*第[${CHINESE_NUMBER}]+部`);
+const HEADING_OPEN = "[【\\[［《]";
+const HEADING_START = new RegExp(`^(?:${HEADING_OPEN}|${VOLUME_CORE}|${CHAPTER_CORE})`, "i");
+const PART_HEADING_PATTERN = new RegExp(`^${HEADING_OPEN}?\\s*第[${CHINESE_NUMBER}]+部`);
 
 function createHeadingPatterns(core) {
     return {
         // 带括号的标题格式很明确，不要求前后必须有空行。
-        decorated: new RegExp(`^[【\\[［《]\\s*${core}[^】\\]］》]*[】\\]］》]$`, "i"),
+        decorated: new RegExp(`^${HEADING_OPEN}\\s*${core}[^】\\]］》]*[】\\]］》]$`, "i"),
         exact: new RegExp(`^${core}$`, "i"),
         colon: new RegExp(`^${core}[：:]\\s*\\S.*$`, "i"),
         spaced: new RegExp(`^${core}\\s+\\S.*$`, "i"),
@@ -74,10 +69,6 @@ const HEADING_PATTERNS = {
 };
 
 function isLikelyHeading(line, type, standalone = false) {
-    if (line.length > MAXIMUM_HEADING_LENGTH) {
-        return false;
-    }
-
     const patterns = HEADING_PATTERNS[type];
 
     if (patterns.decorated.test(line)) {
@@ -210,10 +201,11 @@ export function parseBookSections(text) {
             continue;
         }
 
-        const standalone = !/^\s/.test(rawLine)
+        const candidate = line.length <= MAXIMUM_HEADING_LENGTH && HEADING_START.test(line);
+        const standalone = candidate && !/^\s/.test(rawLine)
             && precededByBlank && !nextLine.trim();
-        const isVolumeHeading = isLikelyHeading(line, "volume");
-        const isChapterHeading = !isVolumeHeading && isLikelyHeading(line, "chapter", standalone);
+        const isVolumeHeading = candidate && isLikelyHeading(line, "volume");
+        const isChapterHeading = candidate && !isVolumeHeading && isLikelyHeading(line, "chapter", standalone);
 
         if (pendingSplitLine !== null) {
             if (isVolumeHeading || isChapterHeading) {

@@ -259,6 +259,22 @@ assert.deepEqual(scraped[0].paragraphs, [
     "忽然，耐萨尼尔陈述着，“这是代号。”",
 ]);
 
+// 广告有整行、前缀和任意位置三种匹配方式；拼接跨过广告，但不跨过装饰标题。
+const splitAroundHeading = parseBookSections(`第一章 开始
+前半（本章未完）
+站点提醒您：看完记得收藏本书
+。.
+后半
+已加入书签的书
+下载免费读物
+最后一句（本章未完）
+［cHaPtEr 2］
+正文`);
+assert.deepEqual(splitAroundHeading.map(({ title, paragraphs }) => [title, paragraphs]), [
+    ["第一章 开始", ["前半后半", "已加入书签的书", "下载免费读物", "最后一句"]],
+    ["［cHaPtEr 2］", ["正文"]],
+]);
+
 // 混合换行、空白邻行、换章后重复标题及没有末尾换行的最后一段。
 const mixed = parseBookSections("\r\n第一章 开始。\r　\n  第一章 开始\r甲\r\n第二章 继续\n  第二章 继续免费阅读.\r乙");
 assert.deepEqual(mixed.map(({ title, paragraphs }) => [title, paragraphs]), [
