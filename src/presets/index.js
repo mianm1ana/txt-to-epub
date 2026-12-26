@@ -20,7 +20,7 @@ export function getPreset(id = DEFAULT_PRESET_ID) {
 }
 
 // 与导出使用同一 XHTML 和样式，仅将外部样式表内联用于独立预览。
-export function createPreviewDocument(section, presetId = DEFAULT_PRESET_ID) {
+export function createPreviewDocument(section, presetId) {
     const preset = getPreset(presetId);
     return preset.renderSection(section, 0).replace(
         '<link rel="stylesheet" type="text/css" href="style.css"/>',

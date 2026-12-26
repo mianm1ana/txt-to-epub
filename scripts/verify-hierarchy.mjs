@@ -40,8 +40,15 @@ assert.equal(sections[7].partTitle, '第二部 归途');
 const special = parseBookSections('第一部\n第一部电影是正文。\n第一卷 第一部的故事\n第一章\n正文');
 assert.deepEqual(special.map(s => s.type), ['part', 'volume', 'chapter']);
 assert.deepEqual(special[0].paragraphs, ['第一部电影是正文。']);
-for (const text of ['第一章\n正文', '第一卷\n第一章\n正文', '第一部\n第一章\n正文', '第一部\n第二部\n第一卷']) {
-    assert.ok(parseBookSections(text).length > 0);
+for (const [text, expectedTypes, expectedParents] of [
+    ['第一章\n正文', ['chapter'], [null]],
+    ['第一卷\n第一章\n正文', ['volume', 'chapter'], [null, 0]],
+    ['第一部\n第一章\n正文', ['part', 'chapter'], [null, 0]],
+    ['第一部\n第二部\n第一卷', ['part', 'part', 'volume'], [null, null, 1]],
+]) {
+    const parsed = parseBookSections(text);
+    assert.deepEqual(parsed.map(s => s.type), expectedTypes);
+    assert.deepEqual(buildHierarchy(parsed).map(e => e.parentIndex), expectedParents);
 }
 
 const { blob, partCount, volumeCount, chapterCount } = await createEpub({ title: '三级目录测试', sections: changed });

@@ -1,18 +1,10 @@
-import { parseBookSections } from "../utils/text.js";
-import { createSectionXhtml } from "../utils/book-render.js";
+import { createNovelPreset } from "./shared.js";
 
-export const clearJadePreset = {
+export const clearJadePreset = createNovelPreset({
     id: "clear-jade-novel",
     name: "霁青",
     description: "雨落得再久，天也总会晴。为那些穿过阴翳、终于见到远山的故事。",
-    rules: [
-        "自动划分简介、部、卷、章节；支持部 → 卷 → 章，也支持部下直接分章、无部或无卷的小说。",
-        "支持中文章号、Chapter N、番外和完本感言；更换部时重置卷归属。",
-        "支持括号标题，过滤常见正文误判，合并正文开始前连续重复的同名标题。",
-        "没有标题时保留为一个正文章节；正文首行缩进两字，行距清朗舒展。",
-    ],
-    parse: parseBookSections,
-    renderSection: createSectionXhtml,
+    styleRule: "没有标题时保留为一个正文章节；正文首行缩进两字，行距清朗舒展。",
     sampleText: `这是一个关于雨后远行的故事。有人把一生困在一座城里，等一场不会来的晴天；也有人明知山外仍有风雨，还是在清晨推开了门。
 
 第一部 山色初霁
@@ -45,15 +37,6 @@ p {
     text-indent: 2em;
     orphans: 2;
     widows: 2;
-}
-
-img {
-    display: block;
-    max-width: 100%;
-    height: auto;
-    margin: 1.8em auto;
-    border: 1px solid #c9dbd2;
-    border-radius: 2px;
 }
 
 .opening {
@@ -179,20 +162,10 @@ h2.head::after {
     border-top: 1px solid #c4d9d0;
 }
 
-.dialogue { color: #355b52; }
-blockquote {
-    margin: 1.5em 0;
-    padding: 0.2em 0 0.2em 1em;
-    border-left: 2px solid #9abdb2;
-    color: #57746b;
-}
-strong { color: #1d3832; font-weight: bold; }
-hr { width: 3.5em; margin: 2.8em auto; border: none; border-top: 1px solid #9abdb2; }
-
 @media (max-width: 480px) {
     body { padding-left: 0.8em; padding-right: 0.8em; }
     h1.part-title { font-size: 1.88em; }
     h1.volume-title { font-size: 1.65em; }
 }
 `,
-};
+});

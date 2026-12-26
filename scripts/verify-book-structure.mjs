@@ -277,11 +277,39 @@ assert.match(
 );
 assert.match(
     navigation,
-    /第一卷 风起<\/a><ol>[\s\S]*第一章 初见[\s\S]*第二章 离开[\s\S]*<\/ol>/,
+    /第一卷 风起<\/a><ol>(?:(?!<\/ol>)[\s\S])*第一章 初见(?:(?!<\/ol>)[\s\S])*第二章 离开(?:(?!<\/ol>)[\s\S])*<\/ol>/,
 );
-assert.match(stylesheet, /body\s*{[\s\S]*text-align:\s*justify;/);
-assert.match(stylesheet, /p\s*{[\s\S]*text-indent:\s*2em;/);
-assert.match(stylesheet, /h1\.volume-title::after\s*{[\s\S]*border-left:/);
-assert.match(stylesheet, /h2\.head span\s*{[\s\S]*background-color:\s*#8b3a3a;/);
+assert.match(stylesheet, /body\s*{[^}]*text-align:\s*justify;/);
+assert.match(stylesheet, /p\s*{[^}]*text-indent:\s*2em;/);
+assert.match(stylesheet, /h1\.volume-title::after\s*{[^}]*border-left:/);
+assert.match(stylesheet, /h2\.head span\s*{[^}]*background-color:\s*#8b3a3a;/);
+
+// Regression: pendingSplitLine at EOF, before first heading, and across separator lines
+const splitEdgeSections = parseBookSections(
+    "简介前半（本章未完！）\n简介后半\n第一章：风起\n正文前\f后\n句子前半（本章未完！）\n------------\n句子后半\n尾段（本章未完！）",
+);
+assert.deepEqual(splitEdgeSections.map((s) => s.type), ["intro", "chapter"]);
+assert.deepEqual(splitEdgeSections[0].paragraphs, ["简介前半简介后半"]);
+assert.deepEqual(splitEdgeSections[1].paragraphs, ["正文前\f后", "句子前半句子后半", "尾段"]);
+
+// Regression: XML 1.0 control char stripping & chapter colon/bracket heading rendering
+const edgeEpub = await createEpub({
+    title: "边界\f测试",
+    author: "作者",
+    sections: [
+        ...splitEdgeSections,
+        { type: "chapter", title: "【第二章：归途】", paragraphs: ["正\u0000文"] },
+    ],
+});
+const edgeZip = await JSZip.loadAsync(await edgeEpub.blob.arrayBuffer());
+const edgeChapter1 = await edgeZip.file("OEBPS/section-2.xhtml").async("string");
+const edgeChapter2 = await edgeZip.file("OEBPS/section-3.xhtml").async("string");
+const edgeOpf = await edgeZip.file("OEBPS/content.opf").async("string");
+assert.ok(!edgeChapter1.includes("\f"));
+assert.ok(edgeChapter1.includes("<p>正文前后</p>"));
+assert.match(edgeChapter1, /<h2 class="head"><span>第一章<\/span><br\/>风起<\/h2>/);
+assert.match(edgeChapter2, /<h2 class="head"><span>第二章<\/span><br\/>归途<\/h2>/);
+assert.ok(!edgeChapter2.includes("\u0000"));
+assert.ok(!edgeOpf.includes("\f"));
 
 console.log("简介、卷、章解析与 EPUB 结构验证通过");

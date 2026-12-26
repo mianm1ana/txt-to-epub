@@ -3,7 +3,6 @@
   --display-font: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif;
   font-family: var(--ui-font);
   color: #f5f1e8;
-  background: #151612;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   color-scheme: dark;
@@ -25,21 +24,10 @@
   --error: #f3a296;
   --success: #c2cd92;
   --info: #c6b997;
-  --s1: 4px;
-  --s2: 8px;
-  --s3: 12px;
   --s4: 16px;
-  --s5: 20px;
-  --s6: 24px;
-  --s8: 32px;
-  --s10: 40px;
-  --s12: 48px;
-  --s16: 64px;
-  --s20: 80px;
   --radius-paper: 6px;
   --radius-control: 10px;
   --radius-surface: 16px;
-  --radius: var(--radius-control);
 }
 * { box-sizing: border-box; }
 html { background: var(--bg); scrollbar-color: var(--line-strong) var(--bg); }

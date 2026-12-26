@@ -1,18 +1,10 @@
-import { parseBookSections } from "../utils/text.js";
-import { createSectionXhtml } from "../utils/book-render.js";
+import { createNovelPreset } from "./shared.js";
 
-export const longNightPreset = {
+export const longNightPreset = createNovelPreset({
     id: "long-night-novel",
     name: "长夜",
     description: "长夜未尽，星火不熄；为那些在黑暗里仍向远方走去的人。",
-    rules: [
-        "自动划分简介、部、卷、章节；支持部 → 卷 → 章，也支持部下直接分章、无部或无卷的小说。",
-        "支持中文章号、Chapter N、番外和完本感言；更换部时重置卷归属。",
-        "支持括号标题，过滤常见正文误判，合并正文开始前连续重复的同名标题。",
-        "没有标题时保留为一个正文章节；不设底色与正文色，靛蓝与星火金点缀在日间、夜间模式下都清晰可读。",
-    ],
-    parse: parseBookSections,
-    renderSection: createSectionXhtml,
+    styleRule: "没有标题时保留为一个正文章节；不设底色与正文色，靛蓝与星火金点缀在日间、夜间模式下都清晰可读。",
     sampleText: `这是一个关于长夜与灯火的故事。世界快要熄灭的时候，总会有一些并不强大的人，站在风里，替别人把火种藏进掌心。
 
 第一部 北山无眠
@@ -44,15 +36,6 @@ p {
     text-indent: 2em;
     orphans: 2;
     widows: 2;
-}
-
-img {
-    display: block;
-    max-width: 100%;
-    height: auto;
-    margin: 1.8em auto;
-    border: 1px solid #a8894f;
-    border-radius: 2px;
 }
 
 .opening {
@@ -174,18 +157,10 @@ h2.head::after {
     font-size: 0.55em;
 }
 
-blockquote {
-    margin: 1.5em 0;
-    padding: 0.2em 0 0.2em 1em;
-    border-left: 2px solid #5a6fa0;
-}
-strong { font-weight: bold; }
-hr { width: 3.5em; margin: 2.8em auto; border: none; border-top: 1px solid #a8894f; }
-
 @media (max-width: 480px) {
     body { padding-left: 0.8em; padding-right: 0.8em; }
     h1.part-title { font-size: 1.86em; }
     h1.volume-title { font-size: 1.63em; }
 }
 `,
-};
+});
