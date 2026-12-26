@@ -1,4 +1,5 @@
 import { buildHierarchy } from '../utils/hierarchy.js';
+import Icon from './Icon.jsx';
 
 function ChapterList({ sections, selectedIndex, onSelect }) {
     return (
@@ -6,7 +7,7 @@ function ChapterList({ sections, selectedIndex, onSelect }) {
             <div className="contents-heading"><h2>章节目录 <span>{String(sections.length).padStart(2, "0")}</span></h2></div>
 
             {sections.length === 0 ? (
-                <div className="contents-empty"><i className="fa-solid fa-list-ul" aria-hidden="true" /><p>生成后显示目录</p></div>
+                <div className="contents-empty"><Icon name="list" /><p>生成后显示目录</p></div>
             ): (
                 buildHierarchy(sections).map(({ section, index, depth }) => (
                     <button
