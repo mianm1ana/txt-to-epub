@@ -1,79 +1,181 @@
+/* Yohaku design tokens — adapted from yohaku-style (Innei/Yohaku, MIT) */
+/* 只让拉丁字母和数字走西文字体，引号、破折号仍用中日文字体 */
+@font-face {
+  font-family: 'Yohaku Latin';
+  src: local('IowanOldStyle-Roman'), local('Palatino-Roman'), local('Georgia');
+  unicode-range: U+0020-007E, U+00A1-00B6, U+00B8-024F, U+2013;
+}
+@font-face {
+  font-family: 'Yohaku Latin';
+  font-style: italic;
+  src: local('IowanOldStyle-Italic'), local('Palatino-Italic'), local('Georgia-Italic');
+  unicode-range: U+0020-007E, U+00A1-00B6, U+00B8-024F, U+2013;
+}
+
 :root {
-  --ui-font: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-  --display-font: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif;
-  font-family: var(--ui-font);
-  color: #f5f1e8;
+  --n1: #f9f8f5;
+  --n2: #f0efeb;
+  --n3: #e3e1db;
+  --n4: #d0cec6;
+  --n5: #a8a69f;
+  --n6: #787670;
+  --n7: #5c5a55;
+  --n8: #403f3a;
+  --n9: #24231f;
+  --n10: #141312;
+  --accent: #c56473;
+  --accent-btn: #b55060;
+  --accent-hover: #9f4150;
+  --accent-ink: #fefefb;
+  --paper: #fefefb;
+  --line: rgba(24, 24, 27, .12);
+  --reading-page: #ffffff;
+  --error: #a64949;
+  --success: #4f6f52;
+  --info: #6e6759;
+
+  --serif: 'Yohaku Latin', 'Songti SC', 'Source Han Serif SC', 'Noto Serif CJK SC', serif;
+  --sans: -apple-system, 'PingFang SC', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --mono: 'SF Mono', Menlo, Consolas, 'PingFang SC', monospace;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+
+  --radius-control: 6px;
+  --radius-surface: 8px;
+
+  color-scheme: light;
+  font-family: var(--sans);
+  color: var(--n9);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  color-scheme: dark;
-  --bg: #151612;
-  --surface: #1d1f1a;
-  --raised: #272922;
-  --ink: #f5f1e8;
-  --muted: #bbb8ac;
-  --line: #3f4238;
-  --line-strong: #56594d;
-  --accent: #df8066;
-  --accent-hover: #ee967d;
-  --accent-ink: #211916;
-  --reading-page: #ffffff;
-  --paper: #f4efe3;
-  --paper-ink: #36372e;
-  --paper-muted: #77796b;
-  --paper-line: #d6d2c7;
-  --error: #f3a296;
-  --success: #c2cd92;
-  --info: #c6b997;
-  --s4: 16px;
-  --radius-paper: 6px;
-  --radius-control: 10px;
-  --radius-surface: 16px;
 }
-* { box-sizing: border-box; }
-html { background: var(--bg); scrollbar-color: var(--line-strong) var(--bg); }
+
+:root[data-theme="dark"] {
+  --n1: #141414;
+  --n2: #242424;
+  --n3: #404040;
+  --n4: #5c5c5c;
+  --n5: #787878;
+  --n6: #a8a8a8;
+  --n7: #d0d0d0;
+  --n8: #e3e3e3;
+  --n9: #f0f0f0;
+  --n10: #f8f8f8;
+  --accent: #e095a4;
+  --accent-btn: #e095a4;
+  --accent-hover: #ebb0bc;
+  --accent-ink: #1a1814;
+  --paper: #1a1814;
+  --line: rgba(255, 255, 255, .14);
+  --error: #e09898;
+  --success: #9ec09e;
+  --info: #c6b997;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --n1: #141414;
+    --n2: #242424;
+    --n3: #404040;
+    --n4: #5c5c5c;
+    --n5: #787878;
+    --n6: #a8a8a8;
+    --n7: #d0d0d0;
+    --n8: #e3e3e3;
+    --n9: #f0f0f0;
+    --n10: #f8f8f8;
+    --accent: #e095a4;
+    --accent-btn: #e095a4;
+    --accent-hover: #ebb0bc;
+    --accent-ink: #1a1814;
+    --paper: #1a1814;
+    --line: rgba(255, 255, 255, .14);
+    --error: #e09898;
+    --success: #9ec09e;
+    --info: #c6b997;
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  scrollbar-color: var(--n4) var(--paper);
+}
+
 body {
-  position: relative;
-  isolation: isolate;
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
   overflow-x: hidden;
-  background: var(--bg);
+  background: var(--paper);
+  color: var(--n9);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
 }
-body::before {
-  position: absolute;
-  z-index: 0;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: min(1040px, 110svh);
-  pointer-events: none;
-  background-image:
-    linear-gradient(180deg, rgba(21, 22, 18, .24) 0%, rgba(21, 22, 18, .52) 54%, var(--bg) 100%),
-    linear-gradient(90deg, rgba(21, 22, 18, .08) 0%, transparent 56%, rgba(21, 22, 18, .18) 100%),
-    url("/paper-workbench-background.jpg");
-  background-position: 0 0, 0 0, 50% 0;
-  background-repeat: no-repeat;
-  background-size: 100% 100%, 100% 100%, cover;
-  opacity: .78;
-  content: "";
-}
-button, input, select { font: inherit; }
-button, select, summary { cursor: pointer; }
-button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
-a { color: inherit; }
-button, input, select, summary, a { -webkit-tap-highlight-color: transparent; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-::selection { background: var(--accent); color: var(--accent-ink); }
-* { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
-*::-webkit-scrollbar { width: 9px; height: 9px; }
-*::-webkit-scrollbar-track { background: transparent; }
-*::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 999px; background: var(--line-strong); background-clip: padding-box; }
 
-@media (max-width: 760px) {
-  body::before {
-    height: 820px;
-    background-position: 0 0, 0 0, 55% 0;
-    opacity: .66;
-  }
+button,
+input,
+select {
+  font: inherit;
+}
+
+button,
+select,
+summary {
+  cursor: pointer;
+}
+
+button:disabled,
+input:disabled,
+select:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select,
+summary,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  color: var(--n10);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--n4) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--n4);
+  background-clip: padding-box;
 }
