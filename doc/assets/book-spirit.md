@@ -1,7 +1,11 @@
-# 纸间书灵图标
+# 纸间头像
 
-使用内置 image_gen 生成。原图：doc/assets/book-spirit.png；标签页：public/favicon-anime.png；页头：public/book-spirit-mark.png；触屏图标：public/apple-touch-icon.png。保留旧 favicon.svg。
+蓝紫短发的猫耳少女，发夹是一本夹着红书签的书。矢量源文件为 `public/favicon.svg`。修改后在项目根目录用 librsvg 和 ImageMagick 重新导出：
 
-## 生成提示词
+```sh
+for pair in 1024:doc/assets/book-spirit 128:public/book-spirit-mark 64:public/favicon-anime 180:public/apple-touch-icon; do
+  rsvg-convert -w 2048 public/favicon.svg | magick - -resize "${pair%%:*}" -depth 8 "${pair#*:}.png"
+done
+```
 
-Use case: logo-brand. Create a square website favicon / mascot icon for a Chinese ebook-making app called Paperwork. Original anime chibi book spirit: a large warm ivory face with simple amber eyes, short cream page-shaped hair and two tiny page tufts, peeking over a small open book in muted burgundy. Cute, calm, gender-neutral, distinctly Japanese anime-inspired clean cel illustration. Extremely simplified bold silhouette, thick charcoal outlines, flat warm ivory, amber and burgundy colors. Face fills most of frame, book lower quarter. Centered single icon filling 85% of square, solid deep charcoal #1b1c19 backdrop, no scene, no lettering, no watermark, no extra decorations, no gradients. Must remain recognizable as a face and book at 32px. Polished app icon, not a detailed portrait.
+四个尺寸依次用于高清头像、页头、浏览器标签页和触屏快捷方式。更新时同步调整 `index.html` 中的图标版本参数，避免浏览器沿用缓存。
