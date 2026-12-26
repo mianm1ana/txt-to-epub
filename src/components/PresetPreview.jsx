@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Icon from './Icon.jsx';
 import { createPreviewDocument, getPreset } from '../presets/index.js';
 
 function PresetPreview({ presetId, hasBook, bookRevision = 0 }) {
@@ -26,7 +27,7 @@ function PresetPreview({ presetId, hasBook, bookRevision = 0 }) {
                 </label>
             </div>
             <button className="sample-toggle" type="button" onClick={() => setSampleState({ key: stateKey, expanded: !sampleExpanded })} aria-expanded={sampleExpanded} aria-controls="sample-body">
-                <span>排版样张</span><span>{sampleExpanded ? '收起' : '展开'} <i className="fa-solid fa-chevron-down" aria-hidden="true" /></span>
+                <span>排版样张</span><span>{sampleExpanded ? '收起' : '展开'} <Icon name="chevron" /></span>
             </button>
             <div className="sample-body" id="sample-body" hidden={!sampleExpanded}>
                 <div className="paper-stage">

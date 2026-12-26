@@ -1,4 +1,5 @@
 import { PRESETS, getPreset } from "../presets/index.js";
+import Icon from "./Icon.jsx";
 
 function BookForm({
     fileName,
@@ -31,7 +32,7 @@ function BookForm({
                 <legend className="group-label">原稿设置</legend>
                 <label className="field upload-field">
                     <span>TXT 文件</span>
-                    <span className="upload-prompt"><i className="fa-solid fa-arrow-up-from-bracket" aria-hidden="true" /><strong>{fileName || "选择你的原稿"}</strong><small>{fileName ? "点击更换" : "TXT 格式"}</small></span>
+                    <span className="upload-prompt"><Icon name="upload" /><strong>{fileName || "选择你的原稿"}</strong><small>{fileName ? "点击更换" : "TXT 格式"}</small></span>
 
                     <input
                         type="file"
@@ -95,11 +96,11 @@ function BookForm({
             </fieldset>
 
             <details className="cover-field" open={Boolean(cover || coverLoading || coverError)}>
-                <summary className="group-label"><span>封面（可选）</span><small><i className="fa-solid fa-chevron-down" aria-hidden="true" /></small></summary>
+                <summary className="group-label"><span>封面（可选）</span><small><Icon name="chevron" /></small></summary>
                 <div className="cover-content">
                     <label className="field cover-upload">
                         <span>封面图片</span>
-                        <span className="cover-upload-prompt"><i className="fa-solid fa-image" aria-hidden="true" /><strong>选择封面图片</strong><small>JPG / PNG · 最大 10 MB</small></span>
+                        <span className="cover-upload-prompt"><Icon name="image" /><strong>选择封面图片</strong><small>JPG / PNG · 最大 10 MB</small></span>
                         <input
                             type="file"
                             accept=".jpg,.jpeg,.png,image/jpeg,image/png"
@@ -126,7 +127,7 @@ function BookForm({
                     disabled={converting || !canGenerate}
                     aria-busy={converting}
                 >
-                    <span>{converting ? "正在生成..." : "生成 EPUB"}</span> <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+                    <span>{converting ? "正在生成..." : "生成 EPUB"}</span> <Icon name="right" />
                 </button>
 
                 <button
@@ -135,7 +136,7 @@ function BookForm({
                     disabled={converting || !canDownload}
                     onClick={onDownload}
                 >
-                    <i className="fa-solid fa-arrow-down" aria-hidden="true" /> 下载 EPUB
+                    <Icon name="download" /> 下载 EPUB
                 </button>
                 <div className={`status status--${statusTone}`} role={statusTone === "error" ? "alert" : "status"} aria-live="polite">
                     {status || "请选择 TXT 文件"}
