@@ -1,5 +1,5 @@
 import { escapeXml } from "./book-render.js";
-import { getPreset } from "../presets/index.js";
+import { getNovelSource, getPreset } from "../presets/index.js";
 
 import JSZip from "jszip";
 import { identifyCover } from "./cover.js";
@@ -37,8 +37,14 @@ export function createEpubExporter() {
     let previous;
     return async function exportBook(input) {
         const { sections, presetId, cover } = input;
+        const source = getNovelSource(sections, presetId);
+        // 同一原稿、编码和字节经过相同的内置解析器，原始章节必然逐项同位等价。
+        const sameOriginal = source && previous?.source && previous.count === sections.length
+            && source.file === previous.source.file && source.encoding === previous.source.encoding
+            && source.hash === previous.source.hash;
         let reuse;
-        if (previous && previous.presetId === presetId && previous.cover === cover && canReuseSections(previous, sections)) {
+        if (previous && previous.cover === cover && (sameOriginal ||
+            (previous.presetId === presetId && canReuseSections(previous, sections)))) {
             try {
                 // 仅加载本实例自己生成的文件，JSZip 可直接复用同压缩方式的条目。
                 const { blob, positions, count } = previous;
@@ -51,7 +57,7 @@ export function createEpubExporter() {
                     zip.remove('OEBPS/nav.xhtml');
                     zip.remove('OEBPS/content.opf');
                 }
-                reuse = { positions, zip };
+                reuse = { positions, zip, sameOriginal };
             } catch {
                 // Blob 不可读时，仍能从原始章节完整导出。
             }
@@ -60,7 +66,7 @@ export function createEpubExporter() {
         // 不让缓存延长已退出撤销历史的章节及正文的生命周期。
         const positions = new WeakMap();
         sections.forEach((section, index) => positions.set(section, index));
-        previous = { positions, count: sections.length, presetId, cover, blob: result.blob };
+        previous = { source, positions, count: sections.length, presetId, cover, blob: result.blob };
         return result;
     };
 }
@@ -143,7 +149,7 @@ async function buildEpub({ title, author, sections, cover = null, presetId }, re
         const id = `section-${number}`;
         const fileName = `${id}.xhtml`;
 
-        if (reuse?.positions.get(section) !== index) {
+        if (!reuse?.sameOriginal && reuse?.positions.get(section) !== index) {
             zip.file(`OEBPS/${fileName}`, preset.renderSection(section, index));
         }
 

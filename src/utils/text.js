@@ -1,15 +1,17 @@
 import { normalizeSections } from './hierarchy.js';
 import { SPECIAL_CHAPTER_CORE } from './headings.js';
 
-/**
- * 读取用户选择的TXT文件,并尽量自动识别编码
- * @param {File} file - 用户上传的 .txt 文件
- * @param {string} encoding - "auto" | "utf-8" | "gb18030" 等
- * @returns {Promise<string>} 解码后的纯文本
- */
-export async function decodeTxtFile(file, encoding = "auto") {
-    const buffer = await file.arrayBuffer();
+export async function decodeTxtFile(file, encoding) {
+    return decodeTxt(await file.arrayBuffer(), encoding);
+}
 
+/**
+ * 解码 TXT，并尽量自动识别编码
+ * @param {ArrayBuffer} buffer - 用户上传的 .txt 文件内容
+ * @param {string} encoding - "auto" | "utf-8" | "gb18030" 等
+ * @returns {string} 解码后的纯文本
+ */
+export function decodeTxt(buffer, encoding = "auto") {
     if (encoding !== "auto") {
         return new TextDecoder(encoding).decode(buffer);
     }
