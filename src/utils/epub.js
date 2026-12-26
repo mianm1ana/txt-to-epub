@@ -76,7 +76,8 @@ export async function createEpub({ title, author, sections, cover = null, preset
     if (cover) {
         const { mediaType, extension } = identifyCover(cover.data);
         const imagePath = `images/cover.${extension}`;
-        zip.file(`OEBPS/${imagePath}`, cover.data);
+        // JPEG 和 PNG 已压缩，跳过 ZIP 的二次压缩。
+        zip.file(`OEBPS/${imagePath}`, cover.data, { compression: "STORE" });
         zip.file("OEBPS/cover.xhtml", `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="zh-CN" lang="zh-CN">
