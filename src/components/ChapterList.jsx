@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { buildHierarchy } from '../utils/hierarchy.js';
 import Icon from './Icon.jsx';
 
@@ -31,4 +32,4 @@ function ChapterList({ sections, selectedIndex, onSelect }) {
     );
 }
 
-export default ChapterList;
+export default memo(ChapterList);
