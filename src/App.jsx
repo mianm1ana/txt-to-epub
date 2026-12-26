@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { readCover } from "./utils/cover";
 
 import { createEpub } from "./utils/epub"
-import { decodeTxtFile } from "./utils/text";
+import { decodeTxtFile, parseBookSections } from "./utils/text";
+import { normalizeSections } from './utils/hierarchy.js';
 import { downloadBlob, safeFilename } from "./utils/download"
 
 import ChapterList from "./components/ChapterList"
@@ -12,7 +13,7 @@ import BookForm from './components/BookForm';
 
 import './App.css';
 import SectionEditor from './components/SectionEditor';
-import { editSection, mergeWithPrevious, recordSectionEdit, restoreSections } from './utils/section-edit.js';
+import { normalizedEdits, recordSectionEdit } from './utils/section-edit.js';
 import { DEFAULT_PRESET_ID, getPreset } from './presets/index.js';
 import PresetPreview from './components/PresetPreview';
 
@@ -89,7 +90,7 @@ function App() {
   function undoSectionEdit() {
     const previous = editHistory.at(-1);
     if (!previous) return;
-    setSections(restoreSections(sections, previous));
+    setSections(normalizedEdits.restoreSections(sections, previous));
     setSelectedSectionIndex(previous.index);
     setEditHistory(history => history.slice(0, -1));
     setEditRevision(value => value + 1);
@@ -185,7 +186,8 @@ function App() {
       }
 
       if (!sections.length) {
-        setSections(parsedSections);
+        // The built-in parser already normalizes ancestry; custom parsers may not.
+        setSections(getPreset(presetId).parse === parseBookSections ? parsedSections : normalizeSections(parsedSections));
         setSelectedSectionIndex(0);
       }
 
@@ -292,8 +294,8 @@ function App() {
                 previous={sections[selectedSectionIndex - 1]}
                 disabled={converting}
                 canUndo={editHistory.length > 0}
-                onSave={values => applySectionEdit(editSection(sections, selectedSectionIndex, values))}
-                onMerge={() => applySectionEdit(mergeWithPrevious(sections, selectedSectionIndex), selectedSectionIndex - 1)}
+                onSave={values => applySectionEdit(normalizedEdits.editSection(sections, selectedSectionIndex, values))}
+                onMerge={() => applySectionEdit(normalizedEdits.mergeWithPrevious(sections, selectedSectionIndex), selectedSectionIndex - 1)}
                 onUndo={undoSectionEdit}
               />}
               <ChapterPreview section={selectedSection} presetId={presetId} />

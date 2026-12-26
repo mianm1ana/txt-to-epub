@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import JSZip from 'jszip';
-import { editSection, mergeWithPrevious, recordSectionEdit, restoreSections } from '../src/utils/section-edit.js';
+import { editSection, mergeWithPrevious, normalizedEdits, recordSectionEdit, restoreSections } from '../src/utils/section-edit.js';
 import { normalizeSections } from '../src/utils/hierarchy.js';
 import { createEpub } from '../src/utils/epub.js';
 const original = [
@@ -43,6 +43,42 @@ assert.ok(nav.includes('新卷&lt;&amp;'));
 assert.ok(!nav.includes('误拆标题'));
 const chapter = await zip.file('OEBPS/section-2.xhtml').async('string');
 assert.ok(chapter.includes('<p>甲</p>\n<p>误拆标题</p>\n<p>乙</p>'));
+// The public API must repair stale ancestry even outside the edited range.
+const clean = normalizeSections(original);
+const stale = clean.with(4, { ...clean[4], partTitle: '旧部', volumeTitle: '旧卷' });
+const rename = { type: 'chapter', title: ' 更名 ' };
+assert.deepEqual(editSection(stale, 1, rename), normalizedEdits.editSection(clean, 1, rename));
+assert.deepEqual(mergeWithPrevious(stale, 2), normalizedEdits.mergeWithPrevious(clean, 2));
+assert.deepEqual(restoreSections(stale, { start: 1, originals: [original[1]] }), clean);
+
+// Compare every step with full normalization, then unwind across type changes.
+let seed = 12345;
+function random(n) {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+  return Math.floor(seed / 2 ** 32 * n);
+}
+for (let round = 0; round < 20; round++) {
+  let book = normalizeSections(Array.from({ length: 60 }, (_, i) => ({
+    type: i % 15 === 0 ? 'part' : i % 5 === 0 ? 'volume' : 'chapter',
+    title: `标题${i % 3}`, paragraphs: [`正文${i}`],
+  })));
+  let stack = [];
+  const before = [];
+  for (let step = 0; step < 30; step++) {
+    const index = random(book.length);
+    const merging = index > 0 && random(3) === 0;
+    const values = { title: ` 改名${step} `, type: ['intro', 'part', 'volume', 'chapter', 'chapter'][random(5)] };
+    before.push(structuredClone(book));
+    stack = recordSectionEdit(stack, book, index, merging ? index - 1 : index);
+    const expected = merging ? mergeWithPrevious(book, index) : editSection(book, index, values);
+    book = merging ? normalizedEdits.mergeWithPrevious(book, index) : normalizedEdits.editSection(book, index, values);
+    assert.deepEqual(book, expected);
+  }
+  while (stack.length) {
+    book = normalizedEdits.restoreSections(book, stack.pop());
+    assert.deepEqual(book, before.pop());
+  }
+}
 // Use full snapshots as an independent oracle, including three evicted edits.
 let sections = normalizeSections(original);
 let history = [];
