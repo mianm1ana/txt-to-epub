@@ -1,4 +1,5 @@
 import { parseBookSections } from "../utils/text.js";
+import { normalizeSections } from "../utils/hierarchy.js";
 import { createSectionXhtml } from "../utils/book-render.js";
 
 const SHARED_PARSE_RULES = [
@@ -22,7 +23,10 @@ export function createNovelPreset({
         name,
         description,
         rules: [...SHARED_PARSE_RULES, styleRule],
-        parse,
+        // Local chapter edits rely on normalized ancestry. The built-in parser already guarantees it.
+        parse: parse === parseBookSections ? parse : function (...args) {
+            return normalizeSections(parse.apply(this, args));
+        },
         renderSection,
         sampleText,
         css,

@@ -3,6 +3,18 @@ import JSZip from 'jszip';
 import { PRESETS, DEFAULT_PRESET_ID, getPreset, createPreviewDocument } from '../src/presets/index.js';
 import { createEpub } from '../src/utils/epub.js';
 import { parseBookSections } from '../src/utils/text.js';
+import { createNovelPreset } from '../src/presets/shared.js';
+
+assert.equal(createNovelPreset({}).parse, parseBookSections);
+const custom = createNovelPreset({
+    parse: title => [
+        { type: 'volume', title },
+        { type: 'chapter', title: '第一章', volumeTitle: '旧卷' },
+    ],
+});
+const chapter = custom.parse('新卷')[1];
+assert.equal(chapter.volumeTitle, '新卷');
+assert.equal(chapter.partTitle, '');
 
 assert.equal(new Set(PRESETS.map(p => p.id)).size, PRESETS.length);
 assert.equal(getPreset().id, DEFAULT_PRESET_ID);

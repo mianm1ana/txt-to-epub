@@ -3,8 +3,7 @@ import { useEffect, useState } from 'react'
 import { readCover } from "./utils/cover";
 
 import { createEpub } from "./utils/epub"
-import { decodeTxtFile, parseBookSections } from "./utils/text";
-import { normalizeSections } from './utils/hierarchy.js';
+import { decodeTxtFile } from "./utils/text";
 import { downloadBlob, safeFilename } from "./utils/download"
 
 import ChapterList from "./components/ChapterList"
@@ -186,8 +185,7 @@ function App() {
       }
 
       if (!sections.length) {
-        // The built-in parser already normalizes ancestry; custom parsers may not.
-        setSections(getPreset(presetId).parse === parseBookSections ? parsedSections : normalizeSections(parsedSections));
+        setSections(parsedSections);
         setSelectedSectionIndex(0);
       }
 
