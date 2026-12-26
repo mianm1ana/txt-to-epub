@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import JSZip from 'jszip';
-import { parseBookSections } from '../src/utils/text.js';
+import { decodeTxtFile, parseBookSections } from '../src/utils/text.js';
+import { getPreset } from '../src/presets/index.js';
 import { buildHierarchy } from '../src/utils/hierarchy.js';
 import { editSection, mergeWithPrevious } from '../src/utils/section-edit.js';
 import { createEpub } from '../src/utils/epub.js';
 
-const sections = parseBookSections(await readFile(new URL('./fixtures/three-level-book.txt', import.meta.url), 'utf8'));
+const manuscript = new File([
+    await readFile(new URL('./fixtures/three-level-book.txt', import.meta.url)),
+], 'three-level-book.txt');
+const preset = getPreset();
+const sections = preset.parse(await decodeTxtFile(manuscript));
 const hierarchy = buildHierarchy(sections);
 assert.deepEqual(sections.map(s => s.type), ['intro', 'part', 'volume', 'chapter', 'volume', 'chapter', 'part', 'chapter', 'volume', 'chapter']);
 const parents = [null, null, 1, 2, 1, 4, null, 6, 6, 8];
@@ -51,9 +56,15 @@ for (const [text, expectedTypes, expectedParents] of [
     assert.deepEqual(buildHierarchy(parsed).map(e => e.parentIndex), expectedParents);
 }
 
-const { blob, partCount, volumeCount, chapterCount } = await createEpub({ title: '三级目录测试', sections: changed });
+const coverBytes = await readFile(new URL('../public/favicon-anime.png', import.meta.url));
+const { blob, partCount, volumeCount, chapterCount } = await createEpub({
+    title: '三级目录测试', sections: changed, presetId: preset.id,
+    cover: { data: new Uint8Array(coverBytes) },
+});
 assert.deepEqual([partCount, volumeCount, chapterCount], [2, 3, 4]);
 const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+assert.deepEqual(await zip.file('OEBPS/images/cover.png').async('nodebuffer'), coverBytes);
+assert.match(await zip.file('OEBPS/section-10.xhtml').async('string'), /正文丁。/);
 const nav = await zip.file('OEBPS/nav.xhtml').async('string');
 // Read actual nested <li> ancestry in exported navigation, using section IDs.
 const stack = [];
