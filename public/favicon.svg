@@ -1,8 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#1769aa"/>
-  <path d="M14 15.5A5.5 5.5 0 0 1 19.5 10H31a5 5 0 0 1 5 5v34H20a6 6 0 0 0-6 6V15.5Z" fill="#fff"/>
-  <path d="M50 15.5A5.5 5.5 0 0 0 44.5 10H36a5 5 0 0 0-5 5v34h13a6 6 0 0 1 6 6V15.5Z" fill="#e8f3fb"/>
-  <path d="M32 16v35" stroke="#1769aa" stroke-width="2.5" stroke-linecap="round"/>
-  <path d="M19 22h8M19 28h8M37 22h8M37 28h8" stroke="#1769aa" stroke-width="2.5" stroke-linecap="round"/>
-  <path d="m39 37 4 4 4-4M43 34v7" fill="none" stroke="#1769aa" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="hair" x2="0" y2="1">
+      <stop stop-color="#958cff"/><stop offset=".5" stop-color="#6259bb"/><stop offset="1" stop-color="#39316f"/>
+    </linearGradient>
+    <linearGradient id="iris" x2="0" y2="1">
+      <stop stop-color="#772b52"/><stop offset=".55" stop-color="#f77936"/><stop offset="1" stop-color="#ffdf66"/>
+    </linearGradient>
+    <radialGradient id="blush"><stop stop-color="#ff8e95"/><stop offset="1" stop-color="#ff8e95" stop-opacity="0"/></radialGradient>
+    <g id="ear">
+      <path fill="url(#hair)" d="M42 206Q23 106 56 24Q67 3 87 14Q160 47 196 98Z"/>
+      <path fill="#ff9fba" stroke-width="9" d="M66 155Q58 102 76 51L148 108Z"/>
+      <path fill="#ffe1cf" stroke="none" d="M69 140L69 99L87 112L92 88L120 123Z"/>
+    </g>
+  </defs>
+  <g stroke="#221c43" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#ear"/><use href="#ear" transform="translate(512) scale(-1 1)"/>
+    <path fill="url(#hair)" d="M255 44C123 44 23 130 25 277Q27 346 9 389L46 375Q39 408 21 425Q76 457 138 432L123 460Q263 506 385 454L374 431Q445 458 490 414L469 385L502 394Q486 354 488 273C493 122 376 44 255 44Z"/>
+    <path fill="#393066" d="M135 507Q147 449 218 430H296Q366 452 377 507"/>
+    <path fill="#fff6e7" stroke-width="9" d="M160 464L194 438H316L350 464L281 499L256 476L229 499Z"/>
+    <path fill="#ff5f78" stroke-width="8" d="M235 479L256 468L277 479L271 510H241Z"/>
+    <path fill="#ffccba" d="M69 274Q70 137 258 136Q438 138 444 280C444 393 332 463 256 463S69 395 69 274Z"/>
+    <path fill="#fff1dd" stroke="none" d="M89 292L141 213L177 253L215 214Q242 255 305 256L284 210L410 264L421 327Q397 411 295 446Q256 459 218 447Q114 413 89 292Z"/>
+    <g stroke="none">
+      <ellipse cx="140" cy="370" rx="54" ry="27" fill="url(#blush)"/><ellipse cx="371" cy="370" rx="54" ry="27" fill="url(#blush)"/>
+      <path fill="#fff" d="M98 304Q147 241 210 288L210 342Q147 381 109 339Z"/>
+    </g>
+    <ellipse cx="160" cy="311" rx="42" ry="51" fill="url(#iris)" stroke-width="9"/>
+    <ellipse cx="162" cy="300" rx="19" ry="31" fill="#491f44" stroke="none"/>
+    <path fill="#221c43" stroke-width="5" d="M219 302Q186 261 125 292Q107 304 105 333Q86 312 82 282L102 288L91 263L119 273Q186 237 219 302Z"/>
+    <g fill="white" stroke="none"><circle cx="139" cy="289" r="15"/><circle cx="184" cy="315" r="7"/><path d="M144 324L148 334L158 338L148 341L144 352L140 341L130 338L140 334Z"/></g>
+    <path fill="#221c43" stroke-width="7" d="M293 327Q329 267 389 296L416 282L403 305L421 303L399 327Q347 300 293 327Z"/>
+    <path fill="none" stroke="#e36f7f" stroke-width="5" d="M114 365L108 376M131 367L125 378M148 368L142 379M363 365L357 376M380 367L374 378M397 365L391 376"/>
+    <path fill="#fc7586" stroke-width="10" d="M222 376Q251 390 286 372Q285 417 256 417Q232 416 222 376Z"/>
+    <!-- Swept fringe and the two pointed locks framing the cheeks. -->
+    <path fill="url(#hair)" stroke-width="12" d="M36 271C24 160 118 50 252 51C401 50 482 154 480 273Q483 368 411 420Q432 348 405 260Q325 243 269 167Q267 210 310 244Q227 240 200 178Q184 219 121 247L133 215Q62 294 103 415Q37 375 36 271Z"/>
+    <path fill="#7065ce" stroke="none" d="M39 252Q35 179 103 116L150 89L127 119Q88 139 58 233ZM473 250Q471 173 392 107L377 123Q429 156 452 248Z"/>
+    <path fill="#c2bcff" stroke="none" d="M86 182Q131 111 222 101L196 125L217 124L165 153L174 136L134 160L140 145ZM234 105L255 101L238 122L217 124ZM309 106Q368 112 414 167L366 140L372 153L332 130L339 126Z"/>
+    <path fill="none" stroke="#453780" stroke-width="6" d="M195 178Q202 157 217 142M269 167Q266 149 267 134M122 229L143 195M449 250Q462 313 442 349M59 287Q53 324 74 361"/>
+    <!-- Open pages with a ribbon bookmark. -->
+    <g transform="translate(388 199) rotate(23)" stroke-width="9">
+      <path fill="#ff5673" d="M-10 9H15V58L2 48L-10 58Z"/>
+      <path fill="#ffdc6a" d="M-55 -28Q-22 -38 0 -19Q22 -38 55 -28V23Q23 15 0 33Q-23 15 -55 23Z"/>
+      <path fill="#fff4c4" stroke-width="6" d="M-45 -38Q-19 -38 0 -21Q19 -38 45 -38V10Q19 10 0 25Q-19 10 -45 10Z"/>
+      <path stroke-width="6" d="M0 -20V23"/>
+    </g>
+  </g>
 </svg>
