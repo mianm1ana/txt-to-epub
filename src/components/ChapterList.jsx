@@ -1,4 +1,5 @@
 import { buildHierarchy } from '../utils/hierarchy.js';
+import { memo } from 'react';
 
 function ChapterList({ sections, selectedIndex, onSelect }) {
     return (
@@ -30,4 +31,4 @@ function ChapterList({ sections, selectedIndex, onSelect }) {
     );
 }
 
-export default ChapterList;
+export default memo(ChapterList);
