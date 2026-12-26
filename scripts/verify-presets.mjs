@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import JSZip from 'jszip';
-import { PRESETS, DEFAULT_PRESET_ID, getPreset, createPreviewDocument } from '../src/presets/index.js';
+import { PRESETS, DEFAULT_PRESET_ID, getPreset, parseTxtFile, createPreviewDocument } from '../src/presets/index.js';
 import { createEpub, createEpubExporter } from '../src/utils/epub.js';
 import { mock } from 'node:test';
 import { editSection, mergeWithPrevious } from '../src/utils/section-edit.js';
@@ -92,6 +92,11 @@ for (const input of [
     if (input.sections === twice) {
         assert.deepEqual(render.mock.calls.map(call => call.arguments[1]), [1]);
     }
+    await compareWithCold(input, result);
+}
+render.mock.restore();
+
+async function compareWithCold(input, result) {
     const bytes = await result.blob.arrayBuffer();
     assert.equal(new DataView(bytes).getUint16(8, true), 0);
     assert.equal(new TextDecoder().decode(bytes.slice(30, 38)), 'mimetype');
@@ -112,7 +117,60 @@ for (const input of [
         }
     }
 }
-render.mock.restore();
+
+// 切排版后必须重读，只有完全相同的原稿才加载旧包。模拟同一文件句柄返回等长的新内容。
+let text = getPreset().sampleText;
+const file = { arrayBuffer: async () => new TextEncoder().encode(text).buffer };
+const regenerate = createEpubExporter();
+let lastBlob;
+async function checkSwitch(input, expectReuse) {
+    const read = lastBlob && mock.method(lastBlob, 'arrayBuffer');
+    const result = await regenerate(input);
+    if (read) {
+        assert.equal(read.mock.callCount(), Number(expectReuse));
+        read.mock.restore();
+    }
+    await compareWithCold(input, result);
+    lastBlob = result.blob;
+}
+async function original(preset, source = file, encoding = 'auto') {
+    const sections = await parseTxtFile(source, encoding, preset);
+    return { ...book, title: preset.name, author: preset.id, presetId: preset.id, sections };
+}
+for (const preset of PRESETS) await checkSwitch(await original(preset), true);
+const [first, second] = PRESETS;
+const pristine = await original(first);
+await checkSwitch(pristine, true);
+await checkSwitch({ ...pristine, sections: editSection(pristine.sections, 3, { type: 'chapter', title: '修订' }) }, true);
+await checkSwitch(await original(second), false); // 不沿用纠错
+await checkSwitch(pristine, true);
+await checkSwitch({ ...pristine, sections: mergeWithPrevious(pristine.sections, 3) }, true);
+await checkSwitch(pristine, true); // 撤销合并
+await checkSwitch(await original(second), true);
+text = text.replace('第一章', '第九章');
+await checkSwitch(await original(first), false);
+await checkSwitch(await original(second, file, 'utf-8'), false);
+await checkSwitch(await original(first, { ...file }, 'utf-8'), false);
+await checkSwitch(await original(second), false);
+await checkSwitch({ ...await original(first), cover: null }, false);
+await checkSwitch({ ...await original(second), cover: null }, true);
+const digestFailure = mock.method(crypto.subtle, 'digest', async () => { throw new Error('摘要不可用'); });
+try {
+    await checkSwitch({ ...await original(first), cover: null }, false);
+} finally {
+    digestFailure.mock.restore();
+}
+await checkSwitch({ ...await original(second), cover: null }, false);
+const customPreset = { ...first, id: 'custom' };
+PRESETS.push(customPreset);
+try {
+    await checkSwitch({ ...await original(customPreset), cover: null }, false);
+    customPreset.renderSection = (section, index) => first.renderSection(section, index).replace('</body>', '<p>自定义</p></body>');
+    await checkSwitch({ ...await original(customPreset), cover: null }, false);
+    await checkSwitch({ ...await original(first), cover: null }, false);
+} finally {
+    PRESETS.pop();
+}
 // 开头合并、仅一章留在原位和整本替换都不值得读取旧包。
 const many = getPreset().parse(Array.from({ length: 20 }, (_, i) => `第${i + 1}章 标题\n正文`).join('\n'));
 for (const changed of [mergeWithPrevious(many, 1), mergeWithPrevious(many, 2), many.map(s => ({ ...s }))]) {

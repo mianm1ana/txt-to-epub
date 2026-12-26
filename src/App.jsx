@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { readCover } from "./utils/cover";
 
 import { createEpubExporter } from "./utils/epub"
-import { decodeTxtFile } from "./utils/text";
+import { parseTxtFile } from "./presets/index.js";
 import { downloadBlob, safeFilename } from "./utils/download"
 
 import ChapterList from "./components/ChapterList"
@@ -47,22 +47,22 @@ function App() {
 
   const exporter = useRef(null);
 
-  function invalidateContent() {
-    exporter.current = null;
+  function invalidateContent({ keepExporter = false } = {}) {
+    if (!keepExporter) exporter.current = null;
     setEpubBlob(null);
   }
 
-  function resetParsedState() {
+  function resetParsedState(options) {
     setSections([]);
     setEditHistory([]);
     setSelectedSectionIndex(0);
-    invalidateContent();
+    invalidateContent(options);
   }
 
   function handlePresetChange(nextId) {
     if (nextId === presetId) return;
     setPresetId(nextId);
-    resetParsedState();
+    resetParsedState({ keepExporter: true });
     if (file) {
       updateStatus("预设已更改，请重新生成");
     }
@@ -185,7 +185,7 @@ function App() {
       // Reuse the corrected structure instead of overwriting it by reparsing TXT.
       const parsedSections = sections.length
         ? sections
-        : getPreset(presetId).parse(await decodeTxtFile(file, encoding));
+        : await parseTxtFile(file, encoding, getPreset(presetId));
 
       if (parsedSections.length === 0) {
         throw new Error("TXT 文件没有可转换的内容");
