@@ -23,8 +23,8 @@ function createNavigationItems(sections) {
 }
 
 // 读取旧包的成本随包大小增长，只有足够多的章节仍在原位时才尝试复用。
-function canReuseSections({ positions, count }, sections) {
-    const minimum = Math.ceil(Math.max(count, sections.length) / 10);
+function canReuseSections({ positions, count }, sections, coverMinimum) {
+    const minimum = Math.max(Math.ceil(Math.max(count, sections.length) / 10), coverMinimum);
     let matches = 0;
     for (let index = 0; index < sections.length; index++) {
         if (positions.get(sections[index]) === index && ++matches >= minimum) return true;
@@ -37,18 +37,27 @@ export function createEpubExporter() {
     let previous;
     return async function exportBook(input) {
         const { sections, presetId, cover } = input;
+        const coverExt = sections.length && cover ? identifyCover(cover.data).extension : null;
         const source = getNovelSource(sections, presetId);
         // 同一原稿、编码和字节经过相同的内置解析器，原始章节必然逐项同位等价。
         const sameOriginal = source && previous?.source && previous.count === sections.length
             && source.file === previous.source.file && source.encoding === previous.source.encoding
             && source.hash === previous.source.hash;
         let reuse;
-        if (previous && previous.cover === cover && (sameOriginal ||
-            (previous.presetId === presetId && canReuseSections(previous, sections)))) {
+        // 同路径覆盖保留原顺序；新增或跨格式会把图片追加到章节之后，改走完整导出。
+        const coverReusable = !coverExt || previous?.coverExt === coverExt;
+        // 读取旧包也要复制整张旧封面。大图配短书时，按每个可复用章节约 128 KiB 估算读取预算。
+        const coverMinimum = previous ? Math.ceil(previous.coverBytes / (128 * 1024)) : 0;
+        if (previous && coverReusable && ((sameOriginal && sections.length >= coverMinimum) ||
+            (previous.presetId === presetId && canReuseSections(previous, sections, coverMinimum)))) {
             try {
                 // 仅加载本实例自己生成的文件，JSZip 可直接复用同压缩方式的条目。
                 const { blob, positions, count } = previous;
                 const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+                if (previous.coverExt && !coverExt) {
+                    zip.remove('OEBPS/images/');
+                    zip.remove('OEBPS/cover.xhtml');
+                }
                 for (let number = sections.length + 1; number <= count; number++) {
                     zip.remove(`OEBPS/section-${number}.xhtml`);
                 }
@@ -66,7 +75,15 @@ export function createEpubExporter() {
         // 不让缓存延长已退出撤销历史的章节及正文的生命周期。
         const positions = new WeakMap();
         sections.forEach((section, index) => positions.set(section, index));
-        previous = { source, positions, count: sections.length, presetId, cover, blob: result.blob };
+        previous = {
+            source,
+            positions,
+            count: sections.length,
+            presetId,
+            coverExt,
+            coverBytes: cover?.data.length ?? 0,
+            blob: result.blob,
+        };
         return result;
     };
 }

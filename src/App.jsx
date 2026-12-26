@@ -113,7 +113,7 @@ function App() {
     try {
       const nextCover = await readCover(selected);
       setCover(nextCover);
-      invalidateContent();
+      invalidateContent({ keepExporter: true });
       if (file) {
         updateStatus("封面已更新，请重新生成");
       }
@@ -127,7 +127,7 @@ function App() {
   function handleRemoveCover() {
     setCover(null);
     setCoverError("");
-    invalidateContent();
+    invalidateContent({ keepExporter: true });
     if (file) {
       updateStatus("封面已移除，请重新生成");
     }

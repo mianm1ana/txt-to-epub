@@ -96,12 +96,30 @@ for (const input of [
 }
 render.mock.restore();
 
+function readZipLocalNames(bytes) {
+    const view = new DataView(bytes);
+    const names = [];
+    const decoder = new TextDecoder();
+    for (let offset = 0; offset + 30 <= bytes.byteLength && view.getUint32(offset, true) === 0x04034b50; ) {
+        const flags = view.getUint16(offset + 6, true);
+        assert.equal(flags & 0x08, 0, 'unexpected ZIP data descriptor');
+        const compressedSize = view.getUint32(offset + 18, true);
+        const nameLength = view.getUint16(offset + 26, true);
+        const extraLength = view.getUint16(offset + 28, true);
+        names.push(decoder.decode(bytes.slice(offset + 30, offset + 30 + nameLength)));
+        offset += 30 + nameLength + extraLength + compressedSize;
+    }
+    return names;
+}
+
 async function compareWithCold(input, result) {
     const bytes = await result.blob.arrayBuffer();
     assert.equal(new DataView(bytes).getUint16(8, true), 0);
     assert.equal(new TextDecoder().decode(bytes.slice(30, 38)), 'mimetype');
     const actual = await JSZip.loadAsync(bytes, { checkCRC32: true });
-    const expected = await JSZip.loadAsync(await (await createEpub(input)).blob.arrayBuffer());
+    const expectedBytes = await (await createEpub(input)).blob.arrayBuffer();
+    const expected = await JSZip.loadAsync(expectedBytes);
+    assert.deepEqual(readZipLocalNames(bytes), readZipLocalNames(expectedBytes));
     assert.deepEqual(Object.keys(actual.files), Object.keys(expected.files));
     for (const path of Object.keys(expected.files)) {
         if (expected.files[path].dir) continue;
@@ -152,8 +170,21 @@ await checkSwitch(await original(first), false);
 await checkSwitch(await original(second, file, 'utf-8'), false);
 await checkSwitch(await original(first, { ...file }, 'utf-8'), false);
 await checkSwitch(await original(second), false);
-await checkSwitch({ ...await original(first), cover: null }, false);
+await checkSwitch({ ...await original(first), cover: null }, true);
 await checkSwitch({ ...await original(second), cover: null }, true);
+// 同时切换预设与变更封面：同扩展名替换和移除走复用，新增或跨格式走冷导出。
+const jpgCoverA = { data: new Uint8Array([255, 216, 255, 224, 0, 2, 1, 255, 217]) };
+const jpgCoverB = { data: new Uint8Array([255, 216, 255, 224, 0, 2, 2, 255, 217]) };
+const pngCoverA = { data: new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 1]) };
+const pngCoverB = { data: new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 2]) };
+await checkSwitch({ ...await original(first), cover: jpgCoverA }, false); // 无图 → JPG
+await checkSwitch({ ...await original(second), cover: jpgCoverB }, true); // 切预设 + 同格式 JPG 替换
+await checkSwitch({ ...await original(first), cover: pngCoverA }, false); // 切预设 + JPG → PNG 跨格式
+await checkSwitch({ ...await original(second), cover: pngCoverB }, true); // 切预设 + 同格式 PNG 替换
+await checkSwitch({ ...await original(first), cover: null }, true); // 切预设 + 移除 PNG
+await checkSwitch({ ...await original(second), cover: pngCoverA }, false); // 切预设 + 无图 → PNG
+await checkSwitch({ ...await original(first), cover: jpgCoverA }, false); // 切预设 + PNG → JPG 跨格式
+await checkSwitch({ ...await original(second), cover: null }, true); // 切预设 + 移除 JPG
 const digestFailure = mock.method(crypto.subtle, 'digest', async () => { throw new Error('摘要不可用'); });
 try {
     await checkSwitch({ ...await original(first), cover: null }, false);
@@ -171,8 +202,72 @@ try {
 } finally {
     PRESETS.pop();
 }
-// 开头合并、仅一章留在原位和整本替换都不值得读取旧包。
+// 封面替换/移除与改名、局部编辑、合并、撤销组合，以及大图配短书阈值。
+const coverExporter = createEpubExporter();
+let prevCoverBlob;
+async function checkCoverStep(input, expectReuse, expectedRenderedIndices) {
+    const read = prevCoverBlob && mock.method(prevCoverBlob, 'arrayBuffer');
+    const stepRender = mock.method(getPreset(input.presetId), 'renderSection');
+    try {
+        const result = await coverExporter(input);
+        if (read) assert.equal(read.mock.callCount(), Number(expectReuse));
+        if (expectedRenderedIndices) {
+            assert.deepEqual(stepRender.mock.calls.map(call => call.arguments[1]), expectedRenderedIndices);
+        }
+        await compareWithCold(input, result);
+        prevCoverBlob = result.blob;
+    } finally {
+        read?.mock.restore();
+        stepRender.mock.restore();
+    }
+}
+await checkCoverStep({ ...book, cover: jpgCoverA }, false, [0, 1, 2, 3]);
+await checkCoverStep({ ...renamed, cover: jpgCoverB }, true, []);
+await checkCoverStep({ ...book, sections: edited, cover: jpgCoverA }, true, [1]);
+await checkCoverStep({ ...book, sections: tail, cover: null }, true, [1, 2]);
+await checkCoverStep({ ...book, sections: restored, cover: null }, true, [2, 3]);
+await checkCoverStep({ ...book, cover: pngCoverA }, false, [0, 1, 2, 3]);
+await checkCoverStep({ ...book, sections: tail, cover: pngCoverB }, true, [2]);
+await checkCoverStep({ ...book, sections: restored, cover: pngCoverA }, true, [2, 3]);
+await checkCoverStep({ ...book, cover: jpgCoverA }, false, [0, 1, 2, 3]);
+await checkCoverStep({ ...book, cover: null }, true, []);
+await assert.rejects(coverExporter({ ...book, cover: { data: new Uint8Array([1, 2, 3]) } }), /JPG 或 PNG/);
+await checkCoverStep({ ...renamed, cover: null }, true, []); // 失败不破坏上次缓存
+
+// 极大旧封面配短书时不读取旧包；章节足够多时允许复用。
+const largeJpg = new Uint8Array(2 * 1024 * 1024);
+largeJpg.set([255, 216, 255, 224]);
+largeJpg[largeJpg.length - 2] = 255;
+largeJpg[largeJpg.length - 1] = 217;
+const largeCover = { data: largeJpg };
 const many = getPreset().parse(Array.from({ length: 20 }, (_, i) => `第${i + 1}章 标题\n正文`).join('\n'));
+const largeCoverExporter = createEpubExporter();
+for (const next of [{ ...book, cover: jpgCoverA }, { ...book, cover: null }]) {
+    const prev = await largeCoverExporter({ ...book, cover: largeCover });
+    const read = mock.method(prev.blob, 'arrayBuffer');
+    const res = await largeCoverExporter(next);
+    assert.equal(read.mock.callCount(), 0);
+    read.mock.restore();
+    await compareWithCold(next, res);
+}
+for (const next of [{ ...book, sections: many, cover: jpgCoverA }, { ...book, sections: many, cover: null }]) {
+    const prev = await largeCoverExporter({ ...book, sections: many, cover: largeCover });
+    const read = mock.method(prev.blob, 'arrayBuffer');
+    const res = await largeCoverExporter(next);
+    assert.equal(read.mock.callCount(), 1);
+    read.mock.restore();
+    await compareWithCold(next, res);
+}
+const largeSwitchExporter = createEpubExporter();
+const smallOrig = await original(first);
+const smallOrigRes = await largeSwitchExporter({ ...smallOrig, cover: largeCover });
+const readSmallOrig = mock.method(smallOrigRes.blob, 'arrayBuffer');
+const smallOrigSwitched = await largeSwitchExporter({ ...await original(second), cover: null });
+assert.equal(readSmallOrig.mock.callCount(), 0);
+readSmallOrig.mock.restore();
+await compareWithCold({ ...await original(second), cover: null }, smallOrigSwitched);
+
+// 开头合并、仅一章留在原位和整本替换都不值得读取旧包。
 for (const changed of [mergeWithPrevious(many, 1), mergeWithPrevious(many, 2), many.map(s => ({ ...s }))]) {
     const original = await exportBook({ ...book, sections: many });
     const read = mock.method(original.blob, 'arrayBuffer');
