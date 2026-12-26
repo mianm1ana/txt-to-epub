@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { readCover } from "./utils/cover";
 
-import { createEpub } from "./utils/epub"
+import { createEpubExporter } from "./utils/epub"
 import { decodeTxtFile } from "./utils/text";
 import { downloadBlob, safeFilename } from "./utils/download"
 
@@ -45,11 +45,18 @@ function App() {
     setStatusState({ text, tone });
   }
 
+  const exporter = useRef(null);
+
+  function invalidateContent() {
+    exporter.current = null;
+    setEpubBlob(null);
+  }
+
   function resetParsedState() {
     setSections([]);
     setEditHistory([]);
     setSelectedSectionIndex(0);
-    setEpubBlob(null);
+    invalidateContent();
   }
 
   function handlePresetChange(nextId) {
@@ -82,7 +89,7 @@ function App() {
     setSections(nextSections);
     setSelectedSectionIndex(nextIndex);
     setEditRevision(value => value + 1);
-    setEpubBlob(null);
+    invalidateContent();
     updateStatus("已修改，请重新生成");
   }
 
@@ -93,7 +100,7 @@ function App() {
     setSelectedSectionIndex(previous.index);
     setEditHistory(history => history.slice(0, -1));
     setEditRevision(value => value + 1);
-    setEpubBlob(null);
+    invalidateContent();
     updateStatus("已撤销，请重新生成");
   }
 
@@ -106,7 +113,7 @@ function App() {
     try {
       const nextCover = await readCover(selected);
       setCover(nextCover);
-      setEpubBlob(null);
+      invalidateContent();
       if (file) {
         updateStatus("封面已更新，请重新生成");
       }
@@ -120,7 +127,7 @@ function App() {
   function handleRemoveCover() {
     setCover(null);
     setCoverError("");
-    setEpubBlob(null);
+    invalidateContent();
     if (file) {
       updateStatus("封面已移除，请重新生成");
     }
@@ -192,7 +199,8 @@ function App() {
       const bookTitle =
         title.trim() || file.name.replace(/\.txt$/i, "");
 
-      const { blob, chapterCount, volumeCount, partCount } = await createEpub({
+      exporter.current ??= createEpubExporter();
+      const { blob, chapterCount, volumeCount, partCount } = await exporter.current({
         title: bookTitle,
         author: author.trim() || "未知作者",
         sections: parsedSections,

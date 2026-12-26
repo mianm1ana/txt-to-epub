@@ -22,9 +22,33 @@ function createNavigationItems(sections) {
     return roots.map(render);
 }
 
-export async function createEpub({ title, author, sections, cover = null, presetId }) {
+// 每本书只保留上一次导出的 Blob。调用方需按不可变数据更新章节和封面。
+export function createEpubExporter() {
+    let previous;
+    return async function exportBook(input) {
+        const { sections, presetId, cover } = input;
+        let zip;
+        if (previous && previous.sections === sections && previous.presetId === presetId && previous.cover === cover) {
+            try {
+                // 仅加载本实例自己生成的文件，JSZip 可直接复用同压缩方式的条目。
+                zip = await JSZip.loadAsync(await previous.blob.arrayBuffer());
+            } catch {
+                // Blob 不可读时，仍能从原始章节完整导出。
+            }
+        }
+        const result = await buildEpub(input, zip);
+        previous = { sections, presetId, cover, blob: result.blob };
+        return result;
+    };
+}
+
+export function createEpub(input) {
+    return buildEpub(input);
+}
+
+async function buildEpub({ title, author, sections, cover = null, presetId }, previousZip) {
     const preset = getPreset(presetId);
-    const zip = new JSZip();
+    const zip = previousZip ?? new JSZip();
 
     if (sections.length === 0) {
         throw new Error("TXT 文件没有可转换的内容");
@@ -95,10 +119,9 @@ export async function createEpub({ title, author, sections, cover = null, preset
         const id = `section-${number}`;
         const fileName = `${id}.xhtml`;
 
-        zip.file(
-        `OEBPS/${fileName}`,
-        preset.renderSection(section, index)
-        );
+        if (!previousZip) {
+            zip.file(`OEBPS/${fileName}`, preset.renderSection(section, index));
+        }
 
         manifestItems.push(
         `<item id="${id}" href="${fileName}" media-type="application/xhtml+xml"/>`
