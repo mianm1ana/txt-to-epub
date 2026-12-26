@@ -11,7 +11,13 @@ for (const [data, extension, mediaType] of [[png, 'png', 'image/png'], [jpeg, 'j
   assert.deepEqual(identifyCover(data), { extension, mediaType });
   const result = await createEpub({ ...book, cover: { data } });
   const zip = await JSZip.loadAsync(await result.blob.arrayBuffer());
-  assert.deepEqual(await zip.file(`OEBPS/images/cover.${extension}`).async('uint8array'), data);
+  const image = zip.file(`OEBPS/images/cover.${extension}`);
+  assert.deepEqual(await image.async('uint8array'), data);
+  // JSZip exposes the original ZIP method only on the loaded entry's compressed data.
+  assert.equal(image._data.compression.magic, '\x00\x00', 'cover image uses STORE');
+  for (const path of ['OEBPS/cover.xhtml', 'OEBPS/section-1.xhtml']) {
+    assert.equal(zip.file(path)._data.compression.magic, '\x08\x00', `${path} uses DEFLATE`);
+  }
   const opf = await zip.file('OEBPS/content.opf').async('string');
   assert.match(opf, /properties="cover-image"/);
   assert.match(opf, /<meta name="cover" content="cover-image"\/>/);
