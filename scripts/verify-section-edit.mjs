@@ -79,6 +79,32 @@ for (let round = 0; round < 20; round++) {
     assert.deepEqual(book, before.pop());
   }
 }
+// Grow either side of a merge, then undo past duplicate titles, empty bodies
+// and hierarchy boundaries. Selection follows the removed section, not its parent.
+for (const backward of [true, false]) {
+  let book = normalizeSections(Array.from({ length: 61 }, (_, i) => ({
+    type: ['intro', 'part', 'volume', 'chapter', 'chapter'][i % 5],
+    title: '同名', paragraphs: i % 2 ? ['同名', '', `正文${i}`] : [],
+    id: i, custom: { source: [i, null] },
+  })));
+  let stack = [];
+  const before = [];
+  while (book.length > 1) {
+    const index = backward ? book.length - 1 : 1;
+    before.push({ index, book: structuredClone(book) });
+    stack = recordSectionEdit(stack, book, index, index - 1);
+    book = normalizedEdits.mergeWithPrevious(book, index);
+  }
+  assert.equal(stack.length, 30);
+  while (stack.length) {
+    const expected = before.pop();
+    const entry = stack.pop();
+    assert.equal(entry.index, expected.index);
+    assert.ok(entry.originals.every(section => section.paragraphs === undefined));
+    book = normalizedEdits.restoreSections(book, entry);
+    assert.deepEqual(book, expected.book);
+  }
+}
 // Use full snapshots as an independent oracle, including three evicted edits.
 let sections = normalizeSections(original);
 let history = [];

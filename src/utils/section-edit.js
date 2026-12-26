@@ -3,12 +3,25 @@ import { normalizeSections } from './hierarchy.js';
 // Both operations replace a contiguous range with one section at nextIndex.
 // Only the ancestry of other sections can change; derive it again on undo.
 export function recordSectionEdit(history, sections, index, nextIndex) {
-    const originals = sections.slice(nextIndex, index + 1);
-    return [...history.slice(-29), { index, start: nextIndex, originals }];
+    const entry = { index, start: nextIndex, originals: sections.slice(nextIndex, index + 1) };
+    if (nextIndex === index - 1) {
+        // The immutable merged body already holds both arrays' contents.
+        entry.split = sections[nextIndex].paragraphs.length;
+        entry.originals = entry.originals.map(section => ({ ...section, paragraphs: undefined }));
+    }
+    return [...history.slice(-29), entry];
 }
 
 function createEdits(normalized) {
-    function restoreSections(sections, { start, originals }) {
+    function restoreSections(sections, { start, originals, split }) {
+        if (split !== undefined) {
+            // LIFO undo guarantees that the inserted title is still at split.
+            const body = sections[start].paragraphs;
+            originals = [
+                { ...originals[0], paragraphs: body.slice(0, split) },
+                { ...originals[1], paragraphs: body.slice(split + 1) },
+            ];
+        }
         const restored = sections.slice();
         restored.splice(start, 1, ...originals);
         if (normalized && sections[start]?.type === 'chapter' && originals.every(s => s.type === 'chapter')) {
