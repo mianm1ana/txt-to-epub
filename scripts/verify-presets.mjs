@@ -56,15 +56,23 @@ const chapters = getPreset().parse('第一章 开始\n甲\n第二章 继续\n乙
 const book = { title: '旧书名', sections: chapters, cover, presetId: DEFAULT_PRESET_ID };
 const renamed = { ...book, title: '新<&书名', author: '甲&乙' };
 const edited = editSection(chapters, 1, { type: 'chapter', title: '第二章 修订<&' });
+const bookIntro = { ...chapters[0], type: 'intro', title: '简介' };
+const tail = mergeWithPrevious(chapters, 3);
+const shifted = [bookIntro, ...tail];
+const twice = mergeWithPrevious(tail, 2);
+const restored = [...chapters.slice(0, 2), ...chapters.slice(2).map(section => ({ ...section }))];
 const render = mock.method(getPreset(), 'renderSection');
 let lastId;
 for (const input of [
     book, renamed, { ...renamed, author: '丙' },
     { ...book, sections: edited }, book, // 修改、撤销
     { ...book, sections: editSection(chapters, 1, { type: 'volume', title: '第一卷' }) }, book,
-    { ...book, sections: mergeWithPrevious(chapters, 1) },
-    // 撤销后未导出就合并另一章：数量相同，第三章引用相同但位置不同。
-    { ...book, sections: mergeWithPrevious(chapters, 3) }, book,
+    { ...book, sections: mergeWithPrevious(chapters, 1) }, book,
+    // 撤销后未导出就合并另一章：简介可复用，第三章引用相同但位置不同。
+    { ...book, sections: mergeWithPrevious([bookIntro, ...chapters], 2) },
+    { ...book, sections: shifted }, book,
+    { ...book, sections: tail }, { ...renamed, sections: restored }, // 撤销时重建被合并的两章
+    { ...book, sections: twice }, book, // 两次合并后才导出，一次删掉或补回两项
     { ...book, presetId: PRESETS[1].id }, book,
     { ...book, cover: { data: new Uint8Array([...cover.data, 1]) } },
     { ...book, cover: null }, { ...renamed, cover: null },
@@ -73,6 +81,15 @@ for (const input of [
     render.mock.resetCalls();
     const result = await exportBook(input);
     if (input.sections === edited) {
+        assert.deepEqual(render.mock.calls.map(call => call.arguments[1]), [1]);
+    }
+    if (input.sections === shifted) {
+        assert.deepEqual(render.mock.calls.map(call => call.arguments[1]), [1, 2, 3]);
+    }
+    if (input.sections === restored) {
+        assert.deepEqual(render.mock.calls.map(call => call.arguments[1]), [2, 3]);
+    }
+    if (input.sections === twice) {
         assert.deepEqual(render.mock.calls.map(call => call.arguments[1]), [1]);
     }
     const bytes = await result.blob.arrayBuffer();
@@ -96,6 +113,15 @@ for (const input of [
     }
 }
 render.mock.restore();
+// 开头合并、仅一章留在原位和整本替换都不值得读取旧包。
+const many = getPreset().parse(Array.from({ length: 20 }, (_, i) => `第${i + 1}章 标题\n正文`).join('\n'));
+for (const changed of [mergeWithPrevious(many, 1), mergeWithPrevious(many, 2), many.map(s => ({ ...s }))]) {
+    const original = await exportBook({ ...book, sections: many });
+    const read = mock.method(original.blob, 'arrayBuffer');
+    await exportBook({ ...book, sections: changed });
+    assert.equal(read.mock.callCount(), 0);
+    read.mock.restore();
+}
 const unreadable = await exportBook(book);
 let attemptedReuse = false;
 unreadable.blob.arrayBuffer = async () => {

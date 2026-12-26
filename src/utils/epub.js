@@ -22,17 +22,36 @@ function createNavigationItems(sections) {
     return roots.map(render);
 }
 
+// 读取旧包的成本随包大小增长，只有足够多的章节仍在原位时才尝试复用。
+function canReuseSections({ positions, count }, sections) {
+    const minimum = Math.ceil(Math.max(count, sections.length) / 10);
+    let matches = 0;
+    for (let index = 0; index < sections.length; index++) {
+        if (positions.get(sections[index]) === index && ++matches >= minimum) return true;
+    }
+    return false;
+}
+
 // 每本书只保留上一次导出的 Blob。调用方需按不可变数据更新章节和封面。
 export function createEpubExporter() {
     let previous;
     return async function exportBook(input) {
         const { sections, presetId, cover } = input;
         let reuse;
-        if (previous && previous.count === sections.length && previous.presetId === presetId && previous.cover === cover) {
+        if (previous && previous.presetId === presetId && previous.cover === cover && canReuseSections(previous, sections)) {
             try {
                 // 仅加载本实例自己生成的文件，JSZip 可直接复用同压缩方式的条目。
-                const { blob, positions } = previous;
-                reuse = { positions, zip: await JSZip.loadAsync(await blob.arrayBuffer()) };
+                const { blob, positions, count } = previous;
+                const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+                for (let number = sections.length + 1; number <= count; number++) {
+                    zip.remove(`OEBPS/section-${number}.xhtml`);
+                }
+                if (sections.length > count) {
+                    // 新增章节应排在目录和元数据之前，删除后由 buildEpub 按原顺序重写。
+                    zip.remove('OEBPS/nav.xhtml');
+                    zip.remove('OEBPS/content.opf');
+                }
+                reuse = { positions, zip };
             } catch {
                 // Blob 不可读时，仍能从原始章节完整导出。
             }
