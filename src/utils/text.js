@@ -187,9 +187,11 @@ export function parseBookSections(text) {
 
         // 正文中缩进的、与当前章节同名的标题（抓取站在章内/章末重复插入）直接丢弃。
         if (currentSection?.type === "chapter" && /^\s/.test(rawLine)) {
-            const mirrored = normalizeHeading(line.replace(/免费阅读\.?$/, ""));
             chapterKey ??= normalizeHeading(currentSection.title);
-            if (mirrored === chapterKey) {
+            // 基本汉字和常用开引号不会因 NFKC、后续组合符或本地化小写而改变。
+            // 首字不同就不必归一化整段；即使整行是“免费阅读”，去掉后也不可能匹配非空章名。
+            const differentStart = line[0] !== chapterKey[0] && /^[\u4e00-\u9fff“‘「『]/.test(line);
+            if (!differentStart && normalizeHeading(line.replace(/免费阅读\.?$/, "")) === chapterKey) {
                 continue;
             }
         }

@@ -138,6 +138,21 @@ assert.deepEqual(
     ["这是第642章的正文。"],
 );
 
+// 缩进正文保留原文；同首字、兼容字符、组合符和免费阅读后缀仍按完整章名判断。
+const indented = parseBookSections(`第一章 Café
+　　他看了看。
+　　“第一章 Café”
+　　第一个故事。
+　　第一章　Ｃａｆｅ\u0301免费阅读.
+　　免费阅读
+Chapter 2
+　　ＣＨＡＰＴＥＲ　２免费阅读
+　　第二段。`);
+assert.deepEqual(indented.map(section => section.paragraphs), [
+    ["他看了看。", "“第一章 Café”", "第一个故事。", "免费阅读"],
+    ["第二段。"],
+]);
+
 // 已经出现正文后再次遇到同名标题，仍应保留为独立章节。
 const separatedSameTitle = parseBookSections(`第一章 重逢
 第一段正文
