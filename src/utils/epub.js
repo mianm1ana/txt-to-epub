@@ -27,17 +27,21 @@ export function createEpubExporter() {
     let previous;
     return async function exportBook(input) {
         const { sections, presetId, cover } = input;
-        let zip;
-        if (previous && previous.sections === sections && previous.presetId === presetId && previous.cover === cover) {
+        let reuse;
+        if (previous && previous.count === sections.length && previous.presetId === presetId && previous.cover === cover) {
             try {
                 // 仅加载本实例自己生成的文件，JSZip 可直接复用同压缩方式的条目。
-                zip = await JSZip.loadAsync(await previous.blob.arrayBuffer());
+                const { blob, positions } = previous;
+                reuse = { positions, zip: await JSZip.loadAsync(await blob.arrayBuffer()) };
             } catch {
                 // Blob 不可读时，仍能从原始章节完整导出。
             }
         }
-        const result = await buildEpub(input, zip);
-        previous = { sections, presetId, cover, blob: result.blob };
+        const result = await buildEpub(input, reuse);
+        // 不让缓存延长已退出撤销历史的章节及正文的生命周期。
+        const positions = new WeakMap();
+        sections.forEach((section, index) => positions.set(section, index));
+        previous = { positions, count: sections.length, presetId, cover, blob: result.blob };
         return result;
     };
 }
@@ -46,9 +50,9 @@ export function createEpub(input) {
     return buildEpub(input);
 }
 
-async function buildEpub({ title, author, sections, cover = null, presetId }, previousZip) {
+async function buildEpub({ title, author, sections, cover = null, presetId }, reuse) {
     const preset = getPreset(presetId);
-    const zip = previousZip ?? new JSZip();
+    const zip = reuse?.zip ?? new JSZip();
 
     if (sections.length === 0) {
         throw new Error("TXT 文件没有可转换的内容");
@@ -120,7 +124,7 @@ async function buildEpub({ title, author, sections, cover = null, presetId }, pr
         const id = `section-${number}`;
         const fileName = `${id}.xhtml`;
 
-        if (!previousZip) {
+        if (reuse?.positions.get(section) !== index) {
             zip.file(`OEBPS/${fileName}`, preset.renderSection(section, index));
         }
 
