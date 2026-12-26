@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import JSZip from 'jszip';
 import { PRESETS, DEFAULT_PRESET_ID, getPreset, createPreviewDocument } from '../src/presets/index.js';
 import { createEpub, createEpubExporter } from '../src/utils/epub.js';
-import { editSection } from '../src/utils/section-edit.js';
+import { mock } from 'node:test';
+import { editSection, mergeWithPrevious } from '../src/utils/section-edit.js';
 import { parseBookSections } from '../src/utils/text.js';
 
 assert.equal(new Set(PRESETS.map(p => p.id)).size, PRESETS.length);
@@ -51,19 +52,29 @@ for (const [title, number, name] of [['【第一卷：风起】', '第一卷', '
 // 每次与冷导出逐条比较，只有标识符和修改时间允许不同。
 const exportBook = createEpubExporter();
 const cover = { data: new Uint8Array([255, 216, 255, 224, 0, 2, 255, 217]) };
-const book = { title: '旧书名', sections, cover, presetId: DEFAULT_PRESET_ID };
+const chapters = getPreset().parse('第一章 开始\n甲\n第二章 继续\n乙\n第三章 转折\n丙\n第四章 结尾\n丁');
+const book = { title: '旧书名', sections: chapters, cover, presetId: DEFAULT_PRESET_ID };
 const renamed = { ...book, title: '新<&书名', author: '甲&乙' };
-const edited = editSection(sections, 0, { type: 'chapter', title: '第一章 修订' });
+const edited = editSection(chapters, 1, { type: 'chapter', title: '第二章 修订<&' });
+const render = mock.method(getPreset(), 'renderSection');
 let lastId;
 for (const input of [
     book, renamed, { ...renamed, author: '丙' },
     { ...book, sections: edited }, book, // 修改、撤销
+    { ...book, sections: editSection(chapters, 1, { type: 'volume', title: '第一卷' }) }, book,
+    { ...book, sections: mergeWithPrevious(chapters, 1) },
+    // 撤销后未导出就合并另一章：数量相同，第三章引用相同但位置不同。
+    { ...book, sections: mergeWithPrevious(chapters, 3) }, book,
     { ...book, presetId: PRESETS[1].id }, book,
     { ...book, cover: { data: new Uint8Array([...cover.data, 1]) } },
     { ...book, cover: null }, { ...renamed, cover: null },
-    { ...book, sections: getPreset().parse('第一章 新书\n不同正文') },
+    { ...book, sections: getPreset().parse('第一章 新书\n不同正文\n第二章 续\n三\n第三章 转\n四\n第四章 终\n五') },
 ]) {
+    render.mock.resetCalls();
     const result = await exportBook(input);
+    if (input.sections === edited) {
+        assert.deepEqual(render.mock.calls.map(call => call.arguments[1]), [1]);
+    }
     const bytes = await result.blob.arrayBuffer();
     assert.equal(new DataView(bytes).getUint16(8, true), 0);
     assert.equal(new TextDecoder().decode(bytes.slice(30, 38)), 'mimetype');
@@ -84,6 +95,7 @@ for (const input of [
         }
     }
 }
+render.mock.restore();
 const unreadable = await exportBook(book);
 let attemptedReuse = false;
 unreadable.blob.arrayBuffer = async () => {

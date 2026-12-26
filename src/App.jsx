@@ -89,7 +89,7 @@ function App() {
     setSections(nextSections);
     setSelectedSectionIndex(nextIndex);
     setEditRevision(value => value + 1);
-    invalidateContent();
+    setEpubBlob(null);
     updateStatus("已修改，请重新生成");
   }
 
@@ -100,7 +100,7 @@ function App() {
     setSelectedSectionIndex(previous.index);
     setEditHistory(history => history.slice(0, -1));
     setEditRevision(value => value + 1);
-    invalidateContent();
+    setEpubBlob(null);
     updateStatus("已撤销，请重新生成");
   }
 
