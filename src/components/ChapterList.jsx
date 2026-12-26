@@ -9,7 +9,8 @@ const ChapterGroup = memo(function ChapterGroup({ rows, selectedIndex, onSelect 
         <div className="chapter-group">
             {rows.map(({ section, index, depth }) => (
                 <button
-                    key={`${section.type}-${section.title}-${index}`}
+                    // Stateless slots: a merge updates labels in place rather than remounting the tail.
+                    key={index}
                     type="button"
                     className={[
                         "chapter-button",
