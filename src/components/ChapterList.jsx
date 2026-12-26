@@ -5,12 +5,19 @@ import Icon from './Icon.jsx';
 const GROUP_SIZE = 100;
 
 const ChapterGroup = memo(function ChapterGroup({ rows, selectedIndex, onSelect }) {
+    // Merges shift indices. Only equal titles within this group need a tie-breaker.
+    const occurrences = new Map();
+    function nextKey(title) {
+        const count = occurrences.get(title) ?? 0;
+        occurrences.set(title, count + 1);
+        return `${count}:${title}`;
+    }
+
     return (
         <div className="chapter-group">
             {rows.map(({ section, index, depth }) => (
                 <button
-                    // Stateless slots: a merge updates labels in place rather than remounting the tail.
-                    key={index}
+                    key={nextKey(section.title)}
                     type="button"
                     className={[
                         "chapter-button",
