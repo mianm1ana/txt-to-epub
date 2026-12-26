@@ -1,8 +1,8 @@
+import { escapeXml } from '../src/utils/book-render.js';
 import assert from 'node:assert/strict';
 import JSZip from 'jszip';
 import { PRESETS, DEFAULT_PRESET_ID, getPreset, createPreviewDocument } from '../src/presets/index.js';
 import { createEpub } from '../src/utils/epub.js';
-import { escapeXml } from '../src/utils/book-render.js';
 import { parseBookSections } from '../src/utils/text.js';
 
 assert.equal(escapeXml(), '');
