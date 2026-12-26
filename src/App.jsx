@@ -15,6 +15,7 @@ import SectionEditor from './components/SectionEditor';
 import { editSection, mergeWithPrevious } from './utils/section-edit.js';
 import { DEFAULT_PRESET_ID, getPreset } from './presets/index.js';
 import PresetPreview from './components/PresetPreview';
+import ThemeSwitch from './components/ThemeSwitch';
 
 function App() {
   const [presetId, setPresetId] = useState(DEFAULT_PRESET_ID);
@@ -240,7 +241,10 @@ function App() {
     <main className="page">
       <nav className="masthead" aria-label="品牌信息">
         <a className="brand" href="#top"><img className="brand-mascot" src="/book-spirit-mark.png" alt="" width="36" height="36" /> <span className="brand-name">纸间</span> <span className="brand-english">PAPERWORK</span></a>
-        <span className="local-badge"><span className="live-dot" aria-hidden="true" /> 本地制书 · 文件不离开浏览器</span>
+        <div className="masthead-right">
+          <span className="local-badge"><span className="live-dot" aria-hidden="true" /> 本地制书 · 文件不离开浏览器</span>
+          <ThemeSwitch />
+        </div>
       </nav>
       <header className="header" id="top">
         <div className="hero-copy">
