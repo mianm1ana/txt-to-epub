@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { createPreviewDocument, getPreset } from '../presets/index.js';
 
-function PresetPreview({ presetId, hasBook }) {
+function PresetPreview({ presetId, hasBook, bookRevision = 0 }) {
     const [sampleIndex, setSampleIndex] = useState(3);
-    const [sampleState, setSampleState] = useState({ hasBook, expanded: !hasBook });
+    const stateKey = hasBook ? `book-${bookRevision}` : 'empty';
+    const [sampleState, setSampleState] = useState({ key: stateKey, expanded: !hasBook });
     const preset = getPreset(presetId);
     const samples = preset.parse(preset.sampleText);
     const selectedIndex = Math.min(sampleIndex, samples.length - 1);
     const labels = { intro: '简介', part: '部首页', volume: '卷首', chapter: '章节正文' };
 
-    const sampleExpanded = sampleState.hasBook === hasBook ? sampleState.expanded : !hasBook;
+    const sampleExpanded = sampleState.key === stateKey ? sampleState.expanded : !hasBook;
 
     return (
         <section className="preset-preview" aria-label="排版预设预览">
@@ -24,7 +25,7 @@ function PresetPreview({ presetId, hasBook }) {
                     </select>
                 </label>
             </div>
-            <button className="sample-toggle" type="button" onClick={() => setSampleState({ hasBook, expanded: !sampleExpanded })} aria-expanded={sampleExpanded} aria-controls="sample-body">
+            <button className="sample-toggle" type="button" onClick={() => setSampleState({ key: stateKey, expanded: !sampleExpanded })} aria-expanded={sampleExpanded} aria-controls="sample-body">
                 <span>排版样张</span><span>{sampleExpanded ? '收起' : '展开'} <i className="fa-solid fa-chevron-down" aria-hidden="true" /></span>
             </button>
             <div className="sample-body" id="sample-body" hidden={!sampleExpanded}>

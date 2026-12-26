@@ -1,9 +1,5 @@
-/**
- * epub生成工具,js
- */
-
 import { escapeXml } from "./book-render.js";
-import { getPreset, DEFAULT_PRESET_ID } from "../presets/index.js";
+import { getPreset } from "../presets/index.js";
 
 import JSZip from "jszip";
 import { identifyCover } from "./cover.js";
@@ -26,12 +22,9 @@ function createNavigationItems(sections) {
     return roots.map(render);
 }
 
-/**
- * 核心函数: 根据书名,作者,全文生成标准EPUB文件
- */
-export async function createEpub({ title, author, sections, cover = null, presetId = DEFAULT_PRESET_ID }) {
+export async function createEpub({ title, author, sections, cover = null, presetId }) {
     const preset = getPreset(presetId);
-    const zip = new JSZip(); // EPUB 本质就是一个特殊结构的ZIP
+    const zip = new JSZip();
 
     if (sections.length === 0) {
         throw new Error("TXT 文件没有可转换的内容");
@@ -43,15 +36,13 @@ export async function createEpub({ title, author, sections, cover = null, preset
         ? crypto.randomUUID()
         : `book-${Date.now()}`;
 
-    // 修改时间 (ISO 格式,去掉毫秒)
     const modified = new Date()
         .toISOString()
         .replace(/\.\d{3}Z$/, "Z");
     
     // === 1. mimetype (必须是第一个文件,且不能压缩) ===
-    // EPUB 规范强制要求
     zip.file("mimetype", "application/epub+zip", {
-        compression: "STORE", // 不压缩
+        compression: "STORE",
     });
 
     // === 2. META-INF/container.xml ===
@@ -78,10 +69,9 @@ export async function createEpub({ title, author, sections, cover = null, preset
         preset.css
     );
     
-    // 后面用来拼 content.opf 和目录的数组
-    const manifestItems = []; // 清单:所有文件列表
-    const spineItems = []; //阅读顺序
-    const navigationItems = createNavigationItems(sections); // 目录里的链接
+    const manifestItems = [];
+    const spineItems = [];
+    const navigationItems = createNavigationItems(sections);
 
     if (cover) {
         const { mediaType, extension } = identifyCover(cover.data);
@@ -105,18 +95,15 @@ export async function createEpub({ title, author, sections, cover = null, preset
         const id = `section-${number}`;
         const fileName = `${id}.xhtml`;
 
-        // 写入内容文件
         zip.file(
         `OEBPS/${fileName}`,
         preset.renderSection(section, index)
         );
 
-        // 加入清单
         manifestItems.push(
         `<item id="${id}" href="${fileName}" media-type="application/xhtml+xml"/>`
         );
 
-        // 加入阅读顺序
         spineItems.push(`<itemref idref="${id}"/>`);
 
     });
@@ -194,13 +181,12 @@ export async function createEpub({ title, author, sections, cover = null, preset
     const blob = await zip.generateAsync({
         type: "blob",
         mimeType: "application/epub+zip",
-        compression: "DEFLATE", //正文可以压缩
+        compression: "DEFLATE",
         compressionOptions: {
-            level: 6, //压缩级别 1~9,6 比较均衡
+            level: 6,
         },
     });
 
-    //返回生成的文件和章节数量,方便UI展示
     return {
         blob,
         partCount: sections.filter(section => section.type === "part").length,

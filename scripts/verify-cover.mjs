@@ -4,7 +4,7 @@ import { createEpub } from '../src/utils/epub.js';
 import { identifyCover, MAX_COVER_SIZE, readCover } from '../src/utils/cover.js';
 
 const book = { title: '书名<&"', author: '作者', sections: [{ type: 'chapter', title: '第一章 开始', paragraphs: ['正文'] }] };
-const png = new Uint8Array(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9S8AAAAASUVORK5CYII=', 'base64'));
+const png = new Uint8Array(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
 // Packaging preserves bytes; browser decode validation is exercised separately.
 const jpeg = new Uint8Array([255, 216, 255, 224, 0, 2, 255, 217]);
 for (const [data, extension, mediaType] of [[png, 'png', 'image/png'], [jpeg, 'jpg', 'image/jpeg']]) {

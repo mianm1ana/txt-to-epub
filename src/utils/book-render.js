@@ -6,6 +6,8 @@ import { SPECIAL_CHAPTER_CORE } from './headings.js';
  */
 export function escapeXml(value = "") {
     return String(value)
+        // eslint-disable-next-line no-control-regex
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
@@ -30,11 +32,12 @@ function createSectionHeading(section) {
     }
 
     if (section.type === "chapter") {
-        const chapterTitlePattern = /^(第[一二三四五六七八九十百千万零〇两0-9]+[章节回篇]|Chapter\s+\d+)\s*(.*)$/i;
+        const title = section.title.replace(/^[【[［《]\s*(.*?)\s*[】\]］》]$/, "$1");
+        const chapterTitlePattern = /^(第[一二三四五六七八九十百千万零〇两0-9]+[章节回篇]|Chapter\s+\d+)(?:[：:]\s*|\s+)?(.*)$/i;
         const specialChapterTitlePattern = new RegExp(`^(${SPECIAL_CHAPTER_CORE}|番外(?:篇[一二三四五六七八九十百千万零〇两0-9]*|[一二三四五六七八九十百千万零〇两0-9]+)?|完本感言|完结感言)(?:[：:]\\s*|\\s+)?(.*)$`, "i");
         const match =
-            section.title.match(chapterTitlePattern) ||
-            section.title.match(specialChapterTitlePattern);
+            title.match(chapterTitlePattern) ||
+            title.match(specialChapterTitlePattern);
 
         if (match) {
             const chapterNumber = escapeXml(match[1]);

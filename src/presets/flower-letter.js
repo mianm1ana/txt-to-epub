@@ -1,18 +1,10 @@
-import { parseBookSections } from "../utils/text.js";
-import { createSectionXhtml } from "../utils/book-render.js";
+import { createNovelPreset } from "./shared.js";
 
-export const flowerLetterPreset = {
+export const flowerLetterPreset = createNovelPreset({
     id: "flower-letter-novel",
     name: "花笺",
     description: "春风会替人送信，花笺里那些没有说尽的话，也总有抵达的一天。",
-    rules: [
-        "自动划分简介、部、卷、章节；支持部 → 卷 → 章，也支持部下直接分章、无部或无卷的小说。",
-        "支持中文章号、Chapter N、番外和完本感言；更换部时重置卷归属。",
-        "支持括号标题，过滤常见正文误判，合并正文开始前连续重复的同名标题。",
-        "没有标题时保留为一个正文章节；正文首行缩进两字，行距温和从容。",
-    ],
-    parse: parseBookSections,
-    renderSection: createSectionXhtml,
+    styleRule: "没有标题时保留为一个正文章节；正文首行缩进两字，行距温和从容。",
     sampleText: `这是一个关于书信与春天的故事。人总以为错过就是没有说出口的那句话，后来才知道，真正的错过，是那句话写好了，却再也找不到该收信的人。
 
 第一部 春信
@@ -45,15 +37,6 @@ p {
     text-indent: 2em;
     orphans: 2;
     widows: 2;
-}
-
-img {
-    display: block;
-    max-width: 100%;
-    height: auto;
-    margin: 1.8em auto;
-    border: 1px solid #ddc6b9;
-    border-radius: 2px;
 }
 
 .opening {
@@ -181,20 +164,10 @@ h2.head::after {
     border-top: 1px solid #e5c7bd;
 }
 
-.dialogue { color: #76534c; }
-blockquote {
-    margin: 1.5em 0;
-    padding: 0.2em 0 0.2em 1em;
-    border-left: 2px solid #d8a096;
-    color: #856b62;
-}
-strong { color: #51342f; font-weight: bold; }
-hr { width: 3.5em; margin: 2.8em auto; border: none; border-top: 1px solid #d9a69c; }
-
 @media (max-width: 480px) {
     body { padding-left: 0.8em; padding-right: 0.8em; }
     h1.part-title { font-size: 1.87em; }
     h1.volume-title { font-size: 1.64em; }
 }
 `,
-};
+});

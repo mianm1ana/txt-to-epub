@@ -71,6 +71,7 @@ function BookForm({
                     <input
                         type="text"
                         value={title}
+                        disabled={converting}
                         onChange={(event) => {
                             onTitleChange(event.target.value);
                         }}
@@ -84,6 +85,7 @@ function BookForm({
                     <input
                         type="text"
                         value={author}
+                        disabled={converting}
                         onChange={(event) => {
                             onAuthorChange(event.target.value);
                         }}

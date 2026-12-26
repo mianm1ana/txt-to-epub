@@ -8,10 +8,8 @@ import { SPECIAL_CHAPTER_CORE } from './headings.js';
  * @returns {Promise<string>} 解码后的纯文本
  */
 export async function decodeTxtFile(file, encoding = "auto") {
-    //先把文件读成二进制ArrayBuffer
     const buffer = await file.arrayBuffer();
 
-    //如果用户手动指定了编码,就直接用指定编码
     if (encoding !== "auto") {
         return new TextDecoder(encoding).decode(buffer);
     }
@@ -53,6 +51,54 @@ function isScrapedJunkLine(line) {
  * @property {string[]} paragraphs
  */
 
+const CHINESE_NUMBER = "一二三四五六七八九十百千万零〇两0-9";
+const VOLUME_CORE = `第[${CHINESE_NUMBER}]+[卷部]`;
+const EXTRA_CHAPTER_CORE = `(?:番外(?:篇[${CHINESE_NUMBER}]*|[${CHINESE_NUMBER}]+)?|完本感言|完结感言)`;
+const CHAPTER_CORE = `(?:第[${CHINESE_NUMBER}]+[章节回篇]|Chapter\\s+\\d+|${SPECIAL_CHAPTER_CORE}|${EXTRA_CHAPTER_CORE})`;
+const MAXIMUM_HEADING_LENGTH = 80;
+const PART_HEADING_PATTERN = new RegExp(`^[【\\[［《]?\\s*第[${CHINESE_NUMBER}]+部`);
+
+function createHeadingPatterns(core) {
+    return {
+        // 带括号的标题格式很明确，不要求前后必须有空行。
+        decorated: new RegExp(`^[【\\[［《]\\s*${core}[^】\\]］》]*[】\\]］》]$`, "i"),
+        exact: new RegExp(`^${core}$`, "i"),
+        colon: new RegExp(`^${core}[：:]\\s*\\S.*$`, "i"),
+        spaced: new RegExp(`^${core}\\s+\\S.*$`, "i"),
+    };
+}
+
+const HEADING_PATTERNS = {
+    volume: createHeadingPatterns(VOLUME_CORE),
+    chapter: createHeadingPatterns(CHAPTER_CORE),
+};
+
+function isLikelyHeading(line, type, standalone = false) {
+    if (line.length > MAXIMUM_HEADING_LENGTH) {
+        return false;
+    }
+
+    const patterns = HEADING_PATTERNS[type];
+
+    if (patterns.decorated.test(line)) {
+        return true;
+    }
+
+    // 普通正文句子常带句号或分号，不应被当作标题。
+    // 例外：顶格、前后都是空行的标题允许以单个句号结尾（如“第七十章 欲望的局限，原罪的诅咒。”）。
+    const checked = standalone ? line.replace(/。$/, "") : line;
+    if (/[。；;]/.test(checked)) {
+        return false;
+    }
+
+    if (patterns.exact.test(checked) || patterns.colon.test(checked)) {
+        return true;
+    }
+
+    // 空格本身也是标题编号和标题正文之间的明确分隔符。
+    return patterns.spaced.test(checked);
+}
+
 /**
  * 把整本 TXT 拆成“简介 / 部 / 卷 / 章”。
  *
@@ -71,75 +117,11 @@ export function parseBookSections(text) {
         .replace(/\r/g, "\n")
         .split("\n");
 
-    const chineseNumber = "一二三四五六七八九十百千万零〇两0-9";
-    const volumeCore = `第[${chineseNumber}]+[卷部]`;
-    const extraChapterCore = `(?:番外(?:篇[${chineseNumber}]*|[${chineseNumber}]+)?|完本感言|完结感言)`;
-    const chapterCore = `(?:第[${chineseNumber}]+[章节回篇]|Chapter\\s+\\d+|${SPECIAL_CHAPTER_CORE}|${extraChapterCore})`;
-    const maximumHeadingLength = 80;
-
-    // 带括号的标题格式很明确，不要求前后必须有空行。
-    const decoratedVolumePattern = new RegExp(
-        `^[【\\[［《]\\s*${volumeCore}[^】\\]］》]*[】\\]］》]$`,
-        "i",
-    );
-    const decoratedChapterPattern = new RegExp(
-        `^[【\\[［《]\\s*${chapterCore}[^】\\]］》]*[】\\]］》]$`,
-        "i",
-    );
-
-    const exactVolumePattern = new RegExp(`^${volumeCore}$`, "i");
-    const colonVolumePattern = new RegExp(`^${volumeCore}[：:]\\s*\\S.*$`, "i");
-    const spacedVolumePattern = new RegExp(`^${volumeCore}\\s+\\S.*$`, "i");
-    const exactChapterPattern = new RegExp(`^${chapterCore}$`, "i");
-    const colonChapterPattern = new RegExp(`^${chapterCore}[：:]\\s*\\S.*$`, "i");
-    const spacedChapterPattern = new RegExp(`^${chapterCore}\\s+\\S.*$`, "i");
-
-    function isLikelyHeading(line, type, standalone = false) {
-        if (line.length > maximumHeadingLength) {
-            return false;
-        }
-
-        const patterns = type === "volume"
-            ? {
-                decorated: decoratedVolumePattern,
-                exact: exactVolumePattern,
-                colon: colonVolumePattern,
-                spaced: spacedVolumePattern,
-            }
-            : {
-                decorated: decoratedChapterPattern,
-                exact: exactChapterPattern,
-                colon: colonChapterPattern,
-                spaced: spacedChapterPattern,
-            };
-
-        if (patterns.decorated.test(line)) {
-            return true;
-        }
-
-        // 普通正文句子常带句号或分号，不应被当作标题。
-        // 例外：顶格、前后都是空行的标题允许以单个句号结尾（如“第七十章 欲望的局限，原罪的诅咒。”）。
-        const checked = standalone ? line.replace(/。$/, "") : line;
-        if (/[。；;]/.test(checked)) {
-            return false;
-        }
-        line = checked;
-
-        if (patterns.exact.test(line) || patterns.colon.test(line)) {
-            return true;
-        }
-
-        // 空格本身也是标题编号和标题正文之间的明确分隔符。
-        return patterns.spaced.test(line);
-    }
-
     /** @type {BookSection[]} */
     const sections = [];
     const beforeFirstHeading = [];
 
     let currentSection = null;
-    let currentVolumeTitle = "";
-    let foundHeading = false;
 
     function normalizeHeading(title) {
         return title
@@ -163,10 +145,17 @@ export function parseBookSections(text) {
         sections.push({
             type: "intro",
             title: "简介",
-            volumeTitle: "",
             paragraphs: [...beforeFirstHeading],
         });
         beforeFirstHeading.length = 0;
+    }
+
+    function appendParagraph(paragraph) {
+        if (currentSection) {
+            currentSection.paragraphs.push(paragraph);
+        } else {
+            beforeFirstHeading.push(paragraph);
+        }
     }
 
     let pendingSplitLine = null;
@@ -192,6 +181,11 @@ export function parseBookSections(text) {
             }
         }
 
+        // 长分隔线（如 “------------”）是 TXT 章节分隔的格式残留，不进正文。
+        if (SEPARATOR_LINE.test(line)) {
+            continue;
+        }
+
         // “(本章未完！)”把一句话截成两半：去掉标记，与下一行正文拼回去。
         if (SPLIT_MARKER.test(line)) {
             const rest = line.replace(SPLIT_MARKER, "").trim();
@@ -200,34 +194,27 @@ export function parseBookSections(text) {
             }
             continue;
         }
+
         const standalone = !/^\s/.test(rawLine)
             && !lines[index - 1]?.trim()
             && !lines[index + 1]?.trim();
-        const looksLikeHeading = isLikelyHeading(line, "volume") || isLikelyHeading(line, "chapter", standalone);
+        const isVolumeHeading = isLikelyHeading(line, "volume");
+        const isChapterHeading = !isVolumeHeading && isLikelyHeading(line, "chapter", standalone);
 
-        if (pendingSplitLine !== null && currentSection && looksLikeHeading) {
-            currentSection.paragraphs.push(pendingSplitLine);
-            pendingSplitLine = null;
-        }
-        if (pendingSplitLine !== null && currentSection) {
-            line = pendingSplitLine + line;
-            pendingSplitLine = null;
-            currentSection.paragraphs.push(line);
-            continue;
-        }
-
-        // 长分隔线（如 “------------”）是 TXT 章节分隔的格式残留，不进正文。
-        if (SEPARATOR_LINE.test(line)) {
-            continue;
-        }
-
-        if (isLikelyHeading(line, "volume")) {
-            const type = new RegExp(`^[【\\[［《]?\\s*第[${chineseNumber}]+部`).test(line) ? 'part' : 'volume';
-            if (!foundHeading) {
-                addIntroIfNeeded();
+        if (pendingSplitLine !== null) {
+            if (isVolumeHeading || isChapterHeading) {
+                appendParagraph(pendingSplitLine);
+                pendingSplitLine = null;
+            } else {
+                appendParagraph(pendingSplitLine + line);
+                pendingSplitLine = null;
+                continue;
             }
+        }
 
-            foundHeading = true;
+        if (isVolumeHeading) {
+            const type = PART_HEADING_PATTERN.test(line) ? "part" : "volume";
+            addIntroIfNeeded();
 
             // 部分 TXT 会把同一个标题连续保存两次。此时保留第一条，
             // 但有正文分隔的同名卷仍按两个独立结构处理。
@@ -235,24 +222,18 @@ export function parseBookSections(text) {
                 continue;
             }
 
-            currentVolumeTitle = line;
             currentSection = {
                 type,
                 title: line,
-                volumeTitle: "",
                 paragraphs: [],
             };
             sections.push(currentSection);
             continue;
         }
 
-        if (isLikelyHeading(line, "chapter", standalone)) {
+        if (isChapterHeading) {
             line = line.replace(/。$/, "");
-            if (!foundHeading) {
-                addIntroIfNeeded();
-            }
-
-            foundHeading = true;
+            addIntroIfNeeded();
 
             // 只折叠正文开始前连续出现的同名标题，避免误删真正的同名章节。
             // NFKC 和空白归一化可兼容全角空格、全角数字等常见 TXT 差异。
@@ -263,28 +244,23 @@ export function parseBookSections(text) {
             currentSection = {
                 type: "chapter",
                 title: line,
-                volumeTitle: currentVolumeTitle,
                 paragraphs: [],
             };
             sections.push(currentSection);
             continue;
         }
 
-        if (!foundHeading) {
-            beforeFirstHeading.push(line);
-            continue;
-        }
-
-        if (currentSection) {
-            currentSection.paragraphs.push(line);
-        }
+        appendParagraph(line);
     }
 
-    if (!foundHeading && beforeFirstHeading.length > 0) {
+    if (pendingSplitLine !== null) {
+        appendParagraph(pendingSplitLine);
+    }
+
+    if (!currentSection && beforeFirstHeading.length > 0) {
         return normalizeSections([{
             type: "chapter",
             title: "正文",
-            volumeTitle: "",
             paragraphs: beforeFirstHeading,
         }]);
     }

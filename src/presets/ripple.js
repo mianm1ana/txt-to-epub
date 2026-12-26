@@ -1,18 +1,10 @@
-import { parseBookSections } from "../utils/text.js";
-import { createSectionXhtml } from "../utils/book-render.js";
+import { createNovelPreset } from "./shared.js";
 
-export const ripplePreset = {
+export const ripplePreset = createNovelPreset({
     id: "ripple-novel",
     name: "微澜",
     description: "水墨青绿与舒展留白，像一阵风掠过静水，让故事从一圈微澜里慢慢醒来。",
-    rules: [
-        "自动划分简介、部、卷、章节；支持部 → 卷 → 章，也支持部下直接分章、无部或无卷的小说。",
-        "支持中文章号、Chapter N、番外和完本感言；更换部时重置卷归属。",
-        "支持括号标题，过滤常见正文误判，合并正文开始前连续重复的同名标题。",
-        "没有标题时保留为一个正文章节；正文首行缩进两字，行距舒展为 1.95。",
-    ],
-    parse: parseBookSections,
-    renderSection: createSectionXhtml,
+    styleRule: "没有标题时保留为一个正文章节；正文首行缩进两字，行距舒展为 1.95。",
     sampleText: `这是一个关于河流与远行的故事。有人从一座城出发，也有人在水声里等他归来；命运最初只是轻轻碰了碰水面，后来才漫成各自的一生。
 
 第一部 春水北去
@@ -44,14 +36,6 @@ p {
     text-indent: 2em;
     orphans: 2;
     widows: 2;
-}
-
-img {
-    display: block;
-    max-width: 100%;
-    height: auto;
-    margin: 1.6em auto;
-    border-radius: 2px;
 }
 
 /* 让简介、部与卷各自像翻开新的一页，又不依赖重背景。 */
@@ -156,10 +140,6 @@ h2.intro-title {
     text-align: left;
 }
 
-.intro-title span {
-    font-weight: normal;
-}
-
 .opening--intro p {
     color: #4d5c57;
     line-height: 2;
@@ -208,29 +188,6 @@ h2.head::after {
     border-top: 1px solid #c4d2cb;
 }
 
-.dialogue {
-    color: #405d56;
-}
-
-blockquote {
-    margin: 1.4em 0;
-    padding: 0.15em 0 0.15em 1em;
-    border-left: 2px solid #9db8b0;
-    color: #60736d;
-}
-
-strong {
-    color: #1d2a26;
-    font-weight: bold;
-}
-
-hr {
-    width: 3em;
-    margin: 2.6em auto;
-    border: none;
-    border-top: 1px solid #9db8b0;
-}
-
 @media (max-width: 480px) {
     body {
         padding-left: 0.75em;
@@ -242,4 +199,4 @@ hr {
     }
 }
 `,
-};
+});

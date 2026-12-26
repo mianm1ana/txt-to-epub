@@ -1,6 +1,6 @@
 # 纸间书灵图标
 
-使用内置 image_gen 生成。原图：public/book-spirit.png；标签页：public/favicon-anime.png；页头：public/book-spirit-mark.png；触屏图标：public/apple-touch-icon.png。保留旧 favicon.svg。
+使用内置 image_gen 生成。原图：doc/assets/book-spirit.png；标签页：public/favicon-anime.png；页头：public/book-spirit-mark.png；触屏图标：public/apple-touch-icon.png。保留旧 favicon.svg。
 
 ## 生成提示词
 

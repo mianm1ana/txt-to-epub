@@ -25,7 +25,7 @@ export async function readCover(file) {
     image.src = previewUrl;
     await image.decode();
     if (!image.naturalWidth || !image.naturalHeight) throw new Error("无效图片");
-    return { name: file.name, data, ...format, previewUrl };
+    return { name: file.name, data, previewUrl };
   } catch {
     URL.revokeObjectURL(previewUrl);
     throw new Error("无法读取封面图片，请选择有效的 JPG 或 PNG 文件");

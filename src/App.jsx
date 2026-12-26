@@ -16,28 +16,20 @@ import { editSection, mergeWithPrevious } from './utils/section-edit.js';
 import { DEFAULT_PRESET_ID, getPreset } from './presets/index.js';
 import PresetPreview from './components/PresetPreview';
 
-function getStatusTone(status) {
-  if (!status) return "idle";
-  if (/正在/.test(status)) return "working";
-  if (/失败|请选择|没有可转换/.test(status)) return "error";
-  if (/成功|已完成/.test(status)) return "success";
-  return "info";
-}
-
 function App() {
-  // --- 页面状态 ---
   const [presetId, setPresetId] = useState(DEFAULT_PRESET_ID);
   const [file, setFile] = useState(null);
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
-  const [encoding, setEncoding] = useState("auto"); // 文本编码：auto / utf-8 / gb18030
+  const [encoding, setEncoding] = useState("auto");
   const [editHistory, setEditHistory] = useState([]);
   const [editRevision, setEditRevision] = useState(0);
-  const [sections, setSections] = useState([]); // 解析出来的简介、卷和章节
-  const [selectedSectionIndex, setSelectedSectionIndex] = useState(0); // 当前查看的是哪一项
-  const [epubBlob, setEpubBlob] = useState(null); // 生成好的 EPUB 文件
-  const [status, setStatus] = useState(""); // 底部状态提示文案
-  const [converting, setConverting] = useState(false); // 是否正在生成 EPUB（用来禁用按钮、显示“正在转换...”）
+  const [bookRevision, setBookRevision] = useState(0);
+  const [sections, setSections] = useState([]);
+  const [selectedSectionIndex, setSelectedSectionIndex] = useState(0);
+  const [epubBlob, setEpubBlob] = useState(null);
+  const [statusState, setStatusState] = useState({ text: "", tone: "idle" });
+  const [converting, setConverting] = useState(false);
 
   const [cover, setCover] = useState(null);
   const [coverLoading, setCoverLoading] = useState(false);
@@ -49,14 +41,40 @@ function App() {
     };
   }, [cover]);
 
-  function handlePresetChange(nextId) {
-    if (nextId === presetId) return;
-    setPresetId(nextId);
+  function updateStatus(text, tone = "info") {
+    setStatusState({ text, tone });
+  }
+
+  function resetParsedState() {
     setSections([]);
     setEditHistory([]);
     setSelectedSectionIndex(0);
     setEpubBlob(null);
-    setStatus("预设已更改，请重新生成");
+  }
+
+  function handlePresetChange(nextId) {
+    if (nextId === presetId) return;
+    setPresetId(nextId);
+    resetParsedState();
+    if (file) {
+      updateStatus("预设已更改，请重新生成");
+    }
+  }
+
+  function handleTitleChange(nextTitle) {
+    setTitle(nextTitle);
+    if (epubBlob) {
+      setEpubBlob(null);
+      updateStatus("书名已更改，请重新生成");
+    }
+  }
+
+  function handleAuthorChange(nextAuthor) {
+    setAuthor(nextAuthor);
+    if (epubBlob) {
+      setEpubBlob(null);
+      updateStatus("作者已更改，请重新生成");
+    }
   }
 
   function applySectionEdit(nextSections, nextIndex = selectedSectionIndex) {
@@ -65,7 +83,7 @@ function App() {
     setSelectedSectionIndex(nextIndex);
     setEditRevision(value => value + 1);
     setEpubBlob(null);
-    setStatus("已修改，请重新生成");
+    updateStatus("已修改，请重新生成");
   }
 
   function undoSectionEdit() {
@@ -76,7 +94,7 @@ function App() {
     setEditHistory(history => history.slice(0, -1));
     setEditRevision(value => value + 1);
     setEpubBlob(null);
-    setStatus("已撤销，请重新生成");
+    updateStatus("已撤销，请重新生成");
   }
 
   async function handleCoverChange(event) {
@@ -89,7 +107,9 @@ function App() {
       const nextCover = await readCover(selected);
       setCover(nextCover);
       setEpubBlob(null);
-      setStatus("封面已更新，请重新生成");
+      if (file) {
+        updateStatus("封面已更新，请重新生成");
+      }
     } catch (error) {
       setCoverError(error.message);
     } finally {
@@ -101,15 +121,11 @@ function App() {
     setCover(null);
     setCoverError("");
     setEpubBlob(null);
-    setStatus("封面已移除，请重新生成");
+    if (file) {
+      updateStatus("封面已移除，请重新生成");
+    }
   }
 
-  /**
-   * 文件选择框变化时触发
-   * 1. 保存File
-   * 2. 如果书名还是空的,用文件名(去掉.txt)当默认书名
-   * 3. 清空旧结果，等待用户点击“生成 EPUB”
-   */
   function handleFileChange(event) {
     const selectedFile = event.target.files?.[0];
 
@@ -119,61 +135,44 @@ function App() {
 
     if (!selectedFile.name.toLowerCase().endsWith(".txt")) {
       setFile(null);
-      setSections([]);
-      setEditHistory([]);
-      setEpubBlob(null);
-      setStatus("请选择 .txt 文件");
+      resetParsedState();
+      updateStatus("请选择 .txt 文件", "error");
       return;
     }
 
     setFile(selectedFile);
-    setSections([]);
-    setEditHistory([]);
-    setSelectedSectionIndex(0);
-    setEpubBlob(null);
+    resetParsedState();
 
-    // 如果书名还是空的,自动用文件名填充
     if (!title) {
       setTitle(selectedFile.name.replace(/\.txt$/i, ""));
     }
 
-    setStatus(`已选择 ${selectedFile.name}`);
+    updateStatus(`已选择 ${selectedFile.name}`);
   }
 
-  /**
-   * 编码下拉框变化时触发
-   * 如果已经选过文件，只让旧解析结果失效，不自动重新解析
-   */
   function handleEncodingChange(event) {
     const nextEncoding = event.target.value;
     setEncoding(nextEncoding);
 
     if (file) {
-      setSections([]);
-      setEditHistory([]);
-      setSelectedSectionIndex(0);
-      setEpubBlob(null);
-      setStatus("编码已更改，请重新生成");
+      resetParsedState();
+      updateStatus("编码已更改，请重新生成");
     }
   }
 
-  /**
-   * 点击生成epub或表单提交时触发
-   * 真正调用createEpub,然后用浏览器下载
-   */
   async function handleGenerate(event) {
-    event.preventDefault(); // 阻止表单默认提交行为
+    event.preventDefault();
 
     if (coverLoading || converting) return;
 
     if (!file) {
-      setStatus("请先选择TXT文件");
+      updateStatus("请先选择TXT文件", "error");
       return;
     }
 
     setConverting(true);
     setEpubBlob(null);
-    setStatus("正在生成...");
+    updateStatus("正在生成...", "working");
 
     try {
       // Reuse the corrected structure instead of overwriting it by reparsing TXT.
@@ -190,11 +189,9 @@ function App() {
         setSelectedSectionIndex(0);
       }
 
-      // 书名兜底: 没填就用文件名
       const bookTitle =
         title.trim() || file.name.replace(/\.txt$/i, "");
-      
-      // 核心: 生成EPUB Blob + 章节数
+
       const { blob, chapterCount, volumeCount, partCount } = await createEpub({
         title: bookTitle,
         author: author.trim() || "未知作者",
@@ -203,23 +200,20 @@ function App() {
         presetId,
       });
 
-      setEpubBlob(blob); // 保存生成的EPUB Blob对象,方便预览或下载
-      setStatus(`生成成功：${partCount} 部 · ${volumeCount} 卷 · ${chapterCount} 章`);
-    }catch (error) {
+      setEpubBlob(blob);
+      setBookRevision(value => value + 1);
+      updateStatus(`生成成功：${partCount} 部 · ${volumeCount} 卷 · ${chapterCount} 章`, "success");
+    } catch (error) {
       console.error(error);
-      setStatus(`生成EPUB失败: ${error.message}`);
-    }finally {
+      updateStatus(`生成EPUB失败: ${error.message}`, "error");
+    } finally {
       setConverting(false);
     }
   }
-      
-  /**
-   * 下载
-   */
 
   function handleDownload() {
     if (!epubBlob) {
-      setStatus("请先生成EPUB");
+      updateStatus("请先生成EPUB", "error");
       return;
     }
 
@@ -233,9 +227,7 @@ function App() {
 
   const selectedSection = sections[selectedSectionIndex];
   const workflowStep = epubBlob ? 3 : file ? 2 : 1;
-  const statusTone = getStatusTone(status);
 
-  // --- 界面 ---
   return (
     <main className="page">
       <nav className="masthead" aria-label="品牌信息">
@@ -245,7 +237,7 @@ function App() {
       <header className="header" id="top">
         <div className="hero-copy">
           <h1>
-            <span className="hero-line hero-line--ink"><span>把原稿，</span></span>
+            <span className="hero-line"><span>把原稿，</span></span>
             <span className="hero-line hero-line--accent"><span>做成一本留得住的书。</span></span>
           </h1>
         </div>
@@ -260,7 +252,6 @@ function App() {
       </section>
 
       <div className="workspace">
-        {/* 左侧：表单操作区 */}
         <BookForm
           fileName={file?.name}
           presetId={presetId}
@@ -276,25 +267,25 @@ function App() {
           onRemoveCover={handleRemoveCover}
           canGenerate={Boolean(file) && !coverLoading}
           canDownload={Boolean(epubBlob) && !coverLoading}
-          status={status}
-          statusTone={statusTone}
+          status={statusState.text}
+          statusTone={statusState.tone}
           onFileChange={handleFileChange}
           onEncodingChange={handleEncodingChange}
-          onTitleChange={setTitle}
-          onAuthorChange={setAuthor}
+          onTitleChange={handleTitleChange}
+          onAuthorChange={handleAuthorChange}
           onGenerate={handleGenerate}
           onDownload={handleDownload}
         />
-        
+
         <div className="reading-workspace">
-          <PresetPreview key={presetId} presetId={presetId} hasBook={sections.length > 0} />
-          <section className={`chapter-workspace ${sections.length ? "is-ready" : "is-empty"}`}>
+          <PresetPreview key={presetId} presetId={presetId} hasBook={sections.length > 0} bookRevision={bookRevision} />
+          <section className={`chapter-workspace${sections.length ? " is-ready" : ""}`}>
             <ChapterList
               sections={sections}
               selectedIndex={selectedSectionIndex}
               onSelect={setSelectedSectionIndex}
             />
-            <div className={`chapter-detail ${selectedSection ? "is-editable" : "is-empty"}`}>
+            <div className={`chapter-detail${selectedSection ? "" : " is-empty"}`}>
               {selectedSection && <SectionEditor
                 key={`${selectedSectionIndex}-${editRevision}-${file?.name}-${encoding}-${presetId}`}
                 section={selectedSection}

@@ -6,8 +6,6 @@ export function buildHierarchy(sections) {
         if (section.type === 'intro' || section.type === 'part') {
             part = null;
             volume = null;
-        } else if (section.type === 'volume') {
-            volume = null;
         }
         const parent = section.type === 'chapter' ? volume || part
             : section.type === 'volume' ? part : null;

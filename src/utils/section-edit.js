@@ -1,5 +1,4 @@
 import { normalizeSections } from './hierarchy.js';
-export { normalizeSections } from './hierarchy.js';
 
 export function editSection(sections, index, { title, type }) {
     if (!sections[index]) throw new Error('请选择要修改的章节');
