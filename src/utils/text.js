@@ -112,10 +112,16 @@ function isLikelyHeading(line, type, standalone = false) {
  * @returns {BookSection[]}
  */
 export function parseBookSections(text) {
-    const lines = text
-        .replace(/\r\n/g, "\n")
-        .replace(/\r/g, "\n")
-        .split("\n");
+    // 只保留一行前瞻，避免同时分配换行归一化后的全文和整本书的行数组。
+    const newline = /\r\n?|\n/g;
+    let start = 0;
+    function readLine() {
+        if (start >= text.length) return "";
+        const match = newline.exec(text);
+        const line = text.slice(start, match?.index ?? text.length);
+        start = match ? newline.lastIndex : text.length;
+        return line;
+    }
 
     /** @type {BookSection[]} */
     const sections = [];
@@ -160,9 +166,15 @@ export function parseBookSections(text) {
 
     let pendingSplitLine = null;
 
-    for (let index = 0; index < lines.length; index += 1) {
-        const rawLine = lines[index];
+    let chapterKey;
+    let nextLine = readLine();
+    let previousBlank = true;
+    while (nextLine || start < text.length) {
+        const rawLine = nextLine;
+        nextLine = readLine();
         let line = rawLine.trim();
+        const precededByBlank = previousBlank;
+        previousBlank = !line;
 
         if (!line) {
             continue;
@@ -176,7 +188,8 @@ export function parseBookSections(text) {
         // 正文中缩进的、与当前章节同名的标题（抓取站在章内/章末重复插入）直接丢弃。
         if (currentSection?.type === "chapter" && /^\s/.test(rawLine)) {
             const mirrored = normalizeHeading(line.replace(/免费阅读\.?$/, ""));
-            if (mirrored === normalizeHeading(currentSection.title)) {
+            chapterKey ??= normalizeHeading(currentSection.title);
+            if (mirrored === chapterKey) {
                 continue;
             }
         }
@@ -196,8 +209,7 @@ export function parseBookSections(text) {
         }
 
         const standalone = !/^\s/.test(rawLine)
-            && !lines[index - 1]?.trim()
-            && !lines[index + 1]?.trim();
+            && precededByBlank && !nextLine.trim();
         const isVolumeHeading = isLikelyHeading(line, "volume");
         const isChapterHeading = !isVolumeHeading && isLikelyHeading(line, "chapter", standalone);
 
@@ -241,6 +253,7 @@ export function parseBookSections(text) {
                 continue;
             }
 
+            chapterKey = undefined;
             currentSection = {
                 type: "chapter",
                 title: line,

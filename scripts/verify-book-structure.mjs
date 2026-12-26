@@ -244,6 +244,13 @@ assert.deepEqual(scraped[0].paragraphs, [
     "忽然，耐萨尼尔陈述着，“这是代号。”",
 ]);
 
+// 混合换行、空白邻行、换章后重复标题及没有末尾换行的最后一段。
+const mixed = parseBookSections("\r\n第一章 开始。\r　\n  第一章 开始\r甲\r\n第二章 继续\n  第二章 继续免费阅读.\r乙");
+assert.deepEqual(mixed.map(({ title, paragraphs }) => [title, paragraphs]), [
+    ["第一章 开始", ["甲"]],
+    ["第二章 继续", ["乙"]],
+]);
+
 const withoutHeadings = parseBookSections("只有正文第一段\n只有正文第二段");
 assert.deepEqual(withoutHeadings, [{
     type: "chapter",
