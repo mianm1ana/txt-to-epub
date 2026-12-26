@@ -9,15 +9,16 @@ export function buildHierarchy(sections) {
         }
         const parent = section.type === 'chapter' ? volume || part
             : section.type === 'volume' ? part : null;
+        const partTitle = part?.section.title || '';
+        const volumeTitle = section.type === 'chapter' ? volume?.section.title || '' : '';
         const entry = {
             index,
             parentIndex: parent?.index ?? null,
             depth: parent ? parent.depth + 1 : 0,
-            section: {
-                ...section,
-                partTitle: part?.section.title || '',
-                volumeTitle: section.type === 'chapter' ? volume?.section.title || '' : '',
-            },
+            // Undo snapshots can share immutable sections whose ancestry hasn't changed.
+            section: section.partTitle === partTitle && section.volumeTitle === volumeTitle
+                ? section
+                : { ...section, partTitle, volumeTitle },
         };
         if (section.type === 'part') part = entry;
         if (section.type === 'volume') volume = entry;
