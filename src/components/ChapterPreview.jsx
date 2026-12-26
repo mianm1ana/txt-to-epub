@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { createPreviewDocument } from '../presets/index.js';
 
 function ChapterPreview({ section, presetId }) {
@@ -15,4 +16,4 @@ function ChapterPreview({ section, presetId }) {
     );
 }
 
-export default ChapterPreview;
+export default memo(ChapterPreview);
