@@ -1,5 +1,5 @@
-import { buildHierarchy } from '../utils/hierarchy.js';
 import { memo } from 'react';
+import { buildHierarchy } from '../utils/hierarchy.js';
 
 function ChapterList({ sections, selectedIndex, onSelect }) {
     return (
