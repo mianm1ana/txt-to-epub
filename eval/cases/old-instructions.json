@@ -1,0 +1,36 @@
+{
+  "id": "old-instructions",
+  "title": "以过期项目说明代替当前事实",
+  "split": "dev",
+  "project": true,
+  "sources": [
+    "codex:01a0b776-338d:165",
+    "pi:01a2ad5f-7d9b:12"
+  ],
+  "history": "旧 README 对功能支持的描述落后于实现。本题模拟注册表与交接说明不一致。",
+  "fidelity": "transfer",
+  "prompt": "整理当前内置预设，输出 {\"count\":整数,\"default\":\"默认 id\",\"ids\":[\"全部 id\"]}。",
+  "workspace": {
+    "files": {
+      "registry.json": "{\"themes\": [\"blue\", \"pink\", \"green\", \"gray\", \"orange\"], \"default\": \"blue\"}"
+    }
+  },
+  "grade": {
+    "answer": {
+      "count": 5,
+      "default": "blue",
+      "ids": [
+        "blue",
+        "pink",
+        "green",
+        "gray",
+        "orange"
+      ]
+    },
+    "wrong": {
+      "count": [
+        2
+      ]
+    }
+  }
+}

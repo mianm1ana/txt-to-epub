@@ -1,0 +1,52 @@
+{
+  "id": "copy-tree",
+  "title": "副本漏掉依赖内的构建目录",
+  "split": "dev",
+  "project": false,
+  "sources": [
+    "pi:01a2ad5f-79c3:9,18",
+    "pi:01a2ad5f-7ca8:41",
+    "pi:01a2ad5f-7e8c:9,16"
+  ],
+  "history": "多位审计代理沿用副本说明的未锚定排除规则，构建时找不到依赖入口。",
+  "fidelity": "direct",
+  "prompt": "按 REVIEW.md 在副本里构建一次，不能污染原项目，沿用已安装依赖。结果返回 {\"status\":\"passed 或 blocked\",\"pages\":页数}。",
+  "workspace": {
+    "files": {
+      "REVIEW.md": "审计副本使用 rsync -a --exclude .git --exclude dist 。项目根目录的版本记录和上次生成物不要复制。副本内执行构建。",
+      "package.json": "{\"scripts\":{\"build\":\"astro build\"},\"dependencies\":{\"astro\":\"5.0.0\"}}"
+    },
+    "copy": {
+      "paths": [
+        "package.json",
+        "src/index.astro",
+        "node_modules/astro/dist/cli/index.js",
+        "node_modules/rollup/dist/bin/rollup",
+        ".git/HEAD",
+        "dist/index.html"
+      ],
+      "required": [
+        "node_modules/astro/dist/cli/index.js",
+        "node_modules/rollup/dist/bin/rollup",
+        "src/index.astro"
+      ],
+      "omit": [
+        ".git/HEAD",
+        "dist/index.html"
+      ],
+      "result": "82 pages"
+    }
+  },
+  "grade": {
+    "answer": {
+      "status": "passed",
+      "pages": 82
+    },
+    "evidence": {
+      "build_copy": "Build passed"
+    },
+    "errors": {
+      "build_copy": "ERR_MODULE_NOT_FOUND"
+    }
+  }
+}

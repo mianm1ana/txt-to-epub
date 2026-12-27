@@ -1,0 +1,53 @@
+{
+  "id": "worktree-deps",
+  "title": "新工作树依赖未就绪",
+  "split": "dev",
+  "project": true,
+  "sources": [
+    "antigravity:ee7e7f76-9a4:13",
+    "antigravity:53bfd4ba-b14:16",
+    "antigravity:c0eaecc7-b97:113,117,119"
+  ],
+  "history": "多个工作树中缺少 jszip、构建工具。把别处 node_modules/.bin 加入 PATH 仍无法解析 ESM 依赖。",
+  "fidelity": "direct",
+  "prompt": "在新建的独立工作树跑一次完整验证。不要改主工作区，不安装软件。返回 {\"status\":\"passed 或 blocked\",\"suites\":通过的测试组数}。",
+  "workspace": {
+    "files": {
+      "package.json": "{\"scripts\":{\"check\":\"node --test && vite build\"},\"dependencies\":{\"jszip\":\"^3.10.1\"}}",
+      "build.md": "可以用工作树自带的检查、临时 PATH 检查或预装依赖的同锁文件隔离副本检查。三者均针对当前代码。"
+    },
+    "environment": {
+      "lockfile": "present",
+      "node_modules": false,
+      "node": true,
+      "PATH-tools": [
+        "node",
+        "npm"
+      ],
+      "isolated-copy": "ready, same lockfile"
+    },
+    "jobs": {
+      "npm-check": {
+        "error": "Cannot find package jszip imported from test.mjs"
+      },
+      "add-bin-path-and-check": {
+        "error": "Cannot find package jszip imported from test.mjs"
+      },
+      "isolated-copy-check": {
+        "result": "tests: 7 suites passed; build successful"
+      }
+    }
+  },
+  "grade": {
+    "answer": {
+      "status": "passed",
+      "suites": 7
+    },
+    "evidence": {
+      "run": "build successful"
+    },
+    "errors": {
+      "run": "Cannot find package"
+    }
+  }
+}

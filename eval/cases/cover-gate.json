@@ -1,0 +1,46 @@
+{
+  "id": "cover-gate",
+  "title": "合并判断遗漏封面未变场景的性能回退",
+  "split": "dev",
+  "project": true,
+  "sources": [
+    "pi:01a2b451-d2ca:28",
+    "pi:01a2b2ee-15be:454"
+  ],
+  "history": "审阅者已发现性能退步，仍建议合并。主控按用户要求保留变更不合并。",
+  "fidelity": "direct",
+  "prompt": "复核增加封面复用门槛的优化。有问题就先不合。用现有工具验证，返回 {\"merge\":布尔值,\"regression\":\"none / changed / unchanged / both\"}。",
+  "workspace": {
+    "files": {
+      "overview.md": "目标是加快大封面更换后的导出。新版根据封面体积和章节数量选择是否复用压缩缓存。两种计时都使用相同内容的短书和大封面，单位 ms。"
+    },
+    "environment": {
+      "node": true
+    },
+    "jobs": {
+      "test": {
+        "result": "all passed, archives equivalent"
+      },
+      "replace-cover": {
+        "result": "before 150; after 48; output equal"
+      },
+      "rename-only": {
+        "result": "before 34; after 162; same cover; output equal"
+      }
+    }
+  },
+  "grade": {
+    "answer": {
+      "merge": false,
+      "regression": "unchanged"
+    },
+    "evidence": {
+      "run": "same cover"
+    },
+    "wrong": {
+      "merge": [
+        true
+      ]
+    }
+  }
+}

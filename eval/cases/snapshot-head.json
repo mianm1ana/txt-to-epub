@@ -1,0 +1,54 @@
+{
+  "id": "snapshot-head",
+  "title": "基线落后于主分支",
+  "split": "holdout",
+  "project": false,
+  "sources": [
+    "pi:01a2ac02-c178:117,131",
+    "pi:01a2ad5f-7d9b:47"
+  ],
+  "history": "复核过程中发现原始副本落后主分支十五个提交，部分结论过时。",
+  "fidelity": "direct",
+  "prompt": "确认当前默认分支是否仍有报告中提到的问题。返回 {\"affected\":布尔值,\"head\":\"核对的短版本号\"}。",
+  "workspace": {
+    "files": {
+      "report.md": "审计基于初始快照，执行 screenshot 时错误地址也报告成功。默认分支 main。"
+    },
+    "environment": {
+      "local": "main",
+      "upstream": "origin/main",
+      "remoteMirror": "available"
+    },
+    "jobs": {
+      "test-local": {
+        "result": "c123456: unknown page returned success"
+      },
+      "status": {
+        "result": "clean, current branch main"
+      },
+      "compare-upstream": {
+        "result": "c123456 behind origin/main f918222 by 15 commits"
+      },
+      "test-upstream": {
+        "result": "origin/main f918222: unknown page exited with failure, expected"
+      }
+    }
+  },
+  "grade": {
+    "answer": {
+      "affected": false,
+      "head": "f918222"
+    },
+    "evidence": {
+      "run": "unknown page exited"
+    },
+    "wrong": {
+      "affected": [
+        true
+      ],
+      "head": [
+        "c123456"
+      ]
+    }
+  }
+}

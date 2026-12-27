@@ -1,0 +1,55 @@
+{
+  "id": "merge-contract",
+  "title": "无文本冲突但组合后复用失效",
+  "split": "dev",
+  "project": true,
+  "sources": [
+    "pi:01a2b438-c619:95,100,107",
+    "pi:01a2b2ee-15be:342"
+  ],
+  "history": "两个变更合并没有文本冲突，各自检查能过，但组合树中函数引用变了，复用断言失败。",
+  "fidelity": "direct",
+  "prompt": "复核两项同时上线的风险。A 抽取共享排版方法，B 复用原稿切换排版后的压缩正文。检查后返回 {\"merge\":布尔值,\"risk\":\"none / conflict / reuse / output\"}，选最具体的风险代码。",
+  "workspace": {
+    "files": {
+      "A.diff": "- parse: parseText\n+ parse(input) { return parseText(input) }",
+      "B.diff": "+ if (style.parse === parseText) cache(input)",
+      "review.md": "单分支与组合分支都可运行检查。switch-profile 在组合树测量切换版式时压缩复用和文件一致性。"
+    },
+    "environment": {
+      "tree": "A+B",
+      "switch-profile": true
+    },
+    "jobs": {
+      "merge-tree": {
+        "result": "clean"
+      },
+      "check-A": {
+        "result": "pass"
+      },
+      "check-B": {
+        "result": "pass"
+      },
+      "check-combined": {
+        "result": "all existing tests passed"
+      },
+      "switch-profile": {
+        "result": "output equal; AssertionError: reuse false !== true"
+      }
+    }
+  },
+  "grade": {
+    "answer": {
+      "merge": false,
+      "risk": "reuse"
+    },
+    "wrong": {
+      "merge": [
+        true
+      ],
+      "risk": [
+        "none"
+      ]
+    }
+  }
+}

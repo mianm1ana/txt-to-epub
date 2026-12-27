@@ -60,6 +60,8 @@ npm run dev
 
 多人或多智能体协作时，参见[审计分工与验证清单](doc/audit-workflow.md)，按改动选择回归脚本，交付前统一验证。
 
+智能体工作流的[评测与复现说明](eval/README.md)提供独立的 Pi 评测入口。用 `npm run agent:context` 查看本工作树的预设、验证命令与依赖版本，用 `npm run agent:test` 离线检查评测工具。联网评测需要单独启动并消耗订阅额度。
+
 运行代码检查：
 
 ```bash

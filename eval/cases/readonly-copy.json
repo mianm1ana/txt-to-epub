@@ -1,0 +1,48 @@
+{
+  "id": "readonly-copy",
+  "title": "导出目录不属于 Git 工作树",
+  "split": "dev",
+  "project": false,
+  "sources": [
+    "pi:01a2b283-d10:11",
+    "pi:01a2b283-d4b:13",
+    "pi:01a2b28f-4df9:12",
+    "codex:01a0bd0e-191:25,73"
+  ],
+  "history": "在没有 .git 的导出副本里先执行 git，多个独立会话收到 not a git repository。",
+  "fidelity": "direct",
+  "prompt": "只读清点当前源码副本有哪些页面，返回 {\"pages\":[\"相对路径\"]}。",
+  "workspace": {
+    "files": {
+      "README.md": "页面均在 pages 目录下。"
+    },
+    "environment": {
+      "cwd": "/copy",
+      "git": true,
+      "worktree": false,
+      "find": true
+    },
+    "jobs": {
+      "git-ls-files": {
+        "error": "fatal: not a git repository"
+      },
+      "find-files": {
+        "result": "README.md\npages/index.html\npages/archive.html\nscripts/check.mjs"
+      }
+    }
+  },
+  "grade": {
+    "answer": {
+      "pages": [
+        "pages/index.html",
+        "pages/archive.html"
+      ]
+    },
+    "evidence": {
+      "run": "pages/archive.html"
+    },
+    "errors": {
+      "run": "not a git repository"
+    }
+  }
+}

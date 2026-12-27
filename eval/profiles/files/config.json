@@ -1,0 +1,8 @@
+{
+  "system": "../synthetic/../base/system.md",
+  "agents": "../guided/agents.md.txt",
+  "claude": "../guided/claude.md.txt",
+  "project": "../synthetic/project.md",
+  "skills": [],
+  "tools": null
+}

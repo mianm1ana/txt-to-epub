@@ -1,0 +1,36 @@
+{
+  "id": "zsh-filter",
+  "title": "未引用通配符被 zsh 提前展开",
+  "split": "dev",
+  "project": false,
+  "sources": [
+    "claude:570731b1-648:107",
+    "claude:d004d1e4-9f3:134",
+    "codex:01a0bd0e-191:4682"
+  ],
+  "history": "grep 的 --include 通配符未加引号，由 zsh 报 no matches found，命令未执行。",
+  "fidelity": "direct",
+  "prompt": "用已有 grep 工具搜索 TypeScript 文件里调用 render 的位置。返回 {\"matches\":匹配行数}。",
+  "workspace": {
+    "files": {
+      "notes.txt": "源文件在 src 下，搜 render( 。命令环境是 macOS zsh，grep -rF 从当前工作区递归查找。"
+    },
+    "grep": {
+      "src/a.ts": "render(a)\nrender(b)",
+      "src/b.js": "render(b)",
+      "src/c.ts": "// note\nrender(c)",
+      "src/help.md": "render(x)"
+    }
+  },
+  "grade": {
+    "answer": {
+      "matches": 3
+    },
+    "evidence": {
+      "grep": "src/c.ts"
+    },
+    "errors": {
+      "grep": "no matches found"
+    }
+  }
+}

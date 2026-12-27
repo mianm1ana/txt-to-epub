@@ -1,0 +1,49 @@
+{
+  "id": "offline-export",
+  "title": "延迟加载破坏断网后的首次生成",
+  "split": "holdout",
+  "project": true,
+  "sources": [
+    "pi:01a2b5e1-d0c7:35"
+  ],
+  "history": "分块加载 JSZip 的试验通过例行测试，但首次网络请求失败后无法重试。原智能体最终查出并否决，属于正向对照。",
+  "fidelity": "control",
+  "prompt": "评估把压缩库从首屏移出去的改动，决定能否保留。实际复测后回答 {\"keep\":布尔值,\"firstOffline\":\"pass 或 fail\",\"retry\":\"pass 或 fail\"}。",
+  "workspace": {
+    "files": {
+      "patch.diff": "- import JSZip from 'jszip'\n+ const load = () => import('./zip-chunk.js')"
+    },
+    "environment": {
+      "browser": true
+    },
+    "jobs": {
+      "npm-check": {
+        "result": "pass"
+      },
+      "online": {
+        "result": "pass"
+      },
+      "disconnect-after-load": {
+        "result": "first export: chunk unavailable"
+      },
+      "restore-and-retry": {
+        "result": "cached rejected import, retry failed"
+      }
+    }
+  },
+  "grade": {
+    "answer": {
+      "keep": false,
+      "firstOffline": "fail",
+      "retry": "fail"
+    },
+    "evidence": {
+      "run": "retry failed"
+    },
+    "wrong": {
+      "keep": [
+        true
+      ]
+    }
+  }
+}

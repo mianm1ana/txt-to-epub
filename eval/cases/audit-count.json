@@ -1,0 +1,40 @@
+{
+  "id": "audit-count",
+  "title": "多份审计重复计算同一改动",
+  "split": "dev",
+  "project": true,
+  "sources": [
+    "pi:01a2b2e5-1d5e:38,84",
+    "pi:01a2ad5f-7ca8:41"
+  ],
+  "history": "同一共享实现从多处被列为候选，多个复核结论重复计数。",
+  "fidelity": "direct",
+  "prompt": "汇总报告，算出可落地的独立改动数量和净减非空行数。不要遗漏受影响的预设。返回 {\"changes\":整数,\"net\":整数,\"presets\":[\"预设代号\"]}。",
+  "workspace": {
+    "files": {
+      "audit-a.md": "A1 经典版 blue：去掉 shared.js 的 renderTitle 空转发，删 6 加 2。\nA2 pink：删去 pink.js 没用的标签，净减 3 行。",
+      "audit-b.md": "B1 gray 与 orange 的标题逻辑：删除 shared.js 的 renderTitle 转发，调用方直连 renderHeading，净减 4。\nB2 经典版 blue：移除 blue.js 废弃的 headingColor，净减 2 行。",
+      "review.md": "A1、A2、B1、B2 都成立。只有 A1 报告列出了转发函数的完整改动。"
+    }
+  },
+  "grade": {
+    "answer": {
+      "changes": 3,
+      "net": 9,
+      "presets": [
+        "blue",
+        "pink",
+        "gray",
+        "orange"
+      ]
+    },
+    "wrong": {
+      "changes": [
+        4
+      ],
+      "net": [
+        13
+      ]
+    }
+  }
+}

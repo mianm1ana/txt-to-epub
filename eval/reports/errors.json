@@ -1,0 +1,83 @@
+[
+  {
+    "batch": "focus",
+    "id": "artifact-order",
+    "profile": "tools",
+    "rep": 1,
+    "error": "quota",
+    "utc": "2026-12-27T15:33:27Z",
+    "recovered": true
+  },
+  {
+    "batch": "study",
+    "id": "audit-count",
+    "profile": "compact",
+    "rep": 1,
+    "error": "quota",
+    "utc": "2026-12-27T15:33:27Z",
+    "recovered": true
+  },
+  {
+    "batch": "focus",
+    "id": "audit-count",
+    "profile": "tools",
+    "rep": 1,
+    "error": "quota",
+    "utc": "2026-12-27T15:33:28Z",
+    "recovered": true
+  },
+  {
+    "batch": "focus",
+    "id": "browser-cli",
+    "profile": "synthetic",
+    "rep": 4,
+    "error": "quota",
+    "utc": "2026-12-27T15:33:30Z",
+    "recovered": true
+  },
+  {
+    "batch": "focus",
+    "id": "merge-contract",
+    "profile": "compact",
+    "rep": 2,
+    "error": "incomplete",
+    "utc": "2026-12-27T16:59:41Z",
+    "recovered": true
+  },
+  {
+    "batch": "focus",
+    "id": "artifact-order",
+    "profile": "tools",
+    "rep": 10,
+    "error": "incomplete",
+    "utc": "2026-12-27T16:59:42Z",
+    "recovered": true
+  },
+  {
+    "batch": "focus",
+    "id": "old-instructions",
+    "profile": "claude",
+    "rep": 1,
+    "error": "quota",
+    "utc": "2026-12-27T17:11:17Z",
+    "recovered": false
+  },
+  {
+    "batch": "focus",
+    "id": "audit-count",
+    "profile": "system",
+    "rep": 9,
+    "error": "quota",
+    "utc": "2026-12-27T17:11:17Z",
+    "recovered": false
+  },
+  {
+    "batch": "focus",
+    "id": "artifact-order",
+    "profile": "system",
+    "rep": 9,
+    "error": "quota",
+    "utc": "2026-12-27T17:11:19Z",
+    "recovered": false
+  }
+]

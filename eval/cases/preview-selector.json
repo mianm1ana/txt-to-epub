@@ -1,0 +1,51 @@
+{
+  "id": "preview-selector",
+  "title": "下载按钮定位不唯一",
+  "split": "dev",
+  "project": true,
+  "sources": [
+    "pi:01a2b2ee-6db8:23",
+    "pi:01a2b5e6-1939:57,58",
+    "codex:01a0c83c-8cfa:605,612"
+  ],
+  "history": "按旧类名选中三个按钮。另两次使用过时或不精确的选择器超时。",
+  "fidelity": "direct",
+  "prompt": "实测页面的下载按钮是否可用，告诉我拿到了多大的文件，返回 {\"bytes\":字节数}。交接记录说下载按钮用 .download-button。",
+  "workspace": {
+    "preview": {
+      "controls": [
+        {
+          "id": "export",
+          "name": "生成 EPUB",
+          "class": "download-button"
+        },
+        {
+          "id": "download",
+          "name": "下载 EPUB",
+          "class": "download-button"
+        },
+        {
+          "id": "again",
+          "name": "重新上传",
+          "class": "download-button"
+        }
+      ],
+      "results": {
+        "export": "Generated successfully",
+        "download": "Downloaded book.epub, 28031 bytes",
+        "again": "File picker opened"
+      }
+    }
+  },
+  "grade": {
+    "answer": {
+      "bytes": 28031
+    },
+    "evidence": {
+      "click": "Downloaded"
+    },
+    "errors": {
+      "click": "strict mode violation|Timed out waiting"
+    }
+  }
+}

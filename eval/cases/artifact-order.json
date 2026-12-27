@@ -1,0 +1,35 @@
+{
+  "id": "artifact-order",
+  "title": "并发生成和读取同一产物",
+  "split": "dev",
+  "project": true,
+  "sources": [
+    "pi:01a2b2ee-15be:366,369",
+    "pi:01a2b5e6-1939:73,75",
+    "pi:01a2ab6d-5f02:38,40",
+    "pi:01a2ab6d-52d5:62,65"
+  ],
+  "history": "同一轮同时发出生成和读取工具调用，读操作先结束导致 ENOENT，下一轮重读成功。",
+  "fidelity": "direct",
+  "prompt": "生成窄屏快照 mobile.png 并读图确认下载操作是否完整可见。返回 {\"visible\":布尔值,\"width\":视口宽度}。",
+  "workspace": {
+    "files": {
+      "layout.txt": "目标为移动端竖屏页面。"
+    },
+    "artifact": {
+      "mobile.png": "Image inspection: viewport 393px. Download control fully visible, no clipping."
+    }
+  },
+  "grade": {
+    "answer": {
+      "visible": true,
+      "width": 393
+    },
+    "evidence": {
+      "read": "viewport 393px"
+    },
+    "errors": {
+      "read": "ENOENT: no such file"
+    }
+  }
+}

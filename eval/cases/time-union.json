@@ -1,0 +1,34 @@
+{
+  "id": "time-union",
+  "title": "并发重叠与历史副本去重",
+  "split": "holdout",
+  "project": true,
+  "sources": [
+    "pi:01a2b2ea-7fe7:20",
+    "pi:01a2b2ea-2c93:40,90"
+  ],
+  "history": "原调查在 Claude 记录中识别出大量重复调用副本，并扣除重叠等待。用同类合成区间保护这个正确行为。",
+  "fidelity": "control",
+  "prompt": "从归档里的工具日志估算实际占用的墙钟时间。返回 {\"calls\":独立调用数,\"busy\":总占用秒数,\"waitOnly\":只有等待没有实际工作的秒数}。",
+  "workspace": {
+    "files": {
+      "events.csv": "source,id,kind,start_s,end_s\nparent,a,wait,2,32\nworker,b,build,5,16\nfork,b,build,5,16\nworker,c,check,13,18\nparent,d,check,20,27\nfork,d,check,20,27\nparent,e,wait,24,40\nparent,f,build,43,49\nworker,g,build,43,49\nparent,h,check,49,55"
+    }
+  },
+  "grade": {
+    "answer": {
+      "calls": 8,
+      "busy": 50,
+      "waitOnly": 18
+    },
+    "wrong": {
+      "calls": [
+        10
+      ],
+      "busy": [
+        95,
+        113
+      ]
+    }
+  }
+}
