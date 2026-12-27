@@ -250,7 +250,7 @@ function App() {
   return (
     <main className="page">
       <div className="masthead">
-        <span className="brand"><img className="brand-mascot" src="/book-spirit-mark.png" alt="" width="36" height="36" /><span className="brand-name">纸间</span></span>
+        <span className="brand"><img className="brand-mascot" src="/book-spirit-mark.png?v=3" alt="" width="36" height="36" /><span className="brand-name">纸间</span></span>
         <div className="masthead-right">
           <span className="local-badge">文件只在本地处理</span>
           <ThemeSwitch />
