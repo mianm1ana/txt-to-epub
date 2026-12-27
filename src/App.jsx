@@ -17,6 +17,14 @@ import { DEFAULT_PRESET_ID, getPreset } from './presets/index.js';
 import PresetPreview from './components/PresetPreview';
 import ThemeSwitch from './components/ThemeSwitch';
 
+function exportTitle(title, file) {
+  return title.trim() || file?.name.replace(/\.txt$/i, "");
+}
+
+function exportAuthor(author) {
+  return author.trim() || "未知作者";
+}
+
 function App() {
   const [presetId, setPresetId] = useState(DEFAULT_PRESET_ID);
   const [file, setFile] = useState(null);
@@ -71,7 +79,7 @@ function App() {
 
   function handleTitleChange(nextTitle) {
     setTitle(nextTitle);
-    if (epubBlob) {
+    if (epubBlob && exportTitle(nextTitle, file) !== exportTitle(title, file)) {
       setEpubBlob(null);
       updateStatus("书名已更改，请重新生成");
     }
@@ -79,7 +87,7 @@ function App() {
 
   function handleAuthorChange(nextAuthor) {
     setAuthor(nextAuthor);
-    if (epubBlob) {
+    if (epubBlob && exportAuthor(nextAuthor) !== exportAuthor(author)) {
       setEpubBlob(null);
       updateStatus("作者已更改，请重新生成");
     }
@@ -152,7 +160,7 @@ function App() {
     resetParsedState();
 
     if (!title) {
-      setTitle(selectedFile.name.replace(/\.txt$/i, ""));
+      setTitle(exportTitle(title, selectedFile));
     }
 
     updateStatus(`已选择 ${selectedFile.name}`);
@@ -197,13 +205,10 @@ function App() {
         setSelectedSectionIndex(0);
       }
 
-      const bookTitle =
-        title.trim() || file.name.replace(/\.txt$/i, "");
-
       exporter.current ??= createEpubExporter();
       const { blob, chapterCount, volumeCount, partCount } = await exporter.current({
-        title: bookTitle,
-        author: author.trim() || "未知作者",
+        title: exportTitle(title, file),
+        author: exportAuthor(author),
         sections: parsedSections,
         cover,
         presetId,
@@ -226,7 +231,7 @@ function App() {
       return;
     }
 
-    const bookTitle = title.trim() || file?.name.replace(/\.txt$/i, "") || "book";
+    const bookTitle = exportTitle(title, file) || "book";
 
     downloadBlob(
       epubBlob,
