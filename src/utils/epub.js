@@ -135,7 +135,6 @@ async function buildEpub({ title, author, sections, cover = null, presetId }, re
     
     const manifestItems = [];
     const spineItems = [];
-    const navigationItems = createNavigationItems(sections);
 
     if (cover) {
         const { mediaType, extension } = identifyCover(cover.data);
@@ -173,9 +172,12 @@ async function buildEpub({ title, author, sections, cover = null, presetId }, re
     });
 
     // === 5. 目录文件 nav.xhtml (EPUB3 标准目录) ===
-    zip.file(
-    "OEBPS/nav.xhtml",
-    `<?xml version="1.0" encoding="UTF-8"?>
+    // 同原稿且封面未变时，目录层级和封面地标都不随排版、书名或作者变化。
+    if (!reuse?.sameOriginal || !zip.file('OEBPS/nav.xhtml')) {
+        if (reuse?.sameOriginal) zip.remove('OEBPS/content.opf'); // 补写缺失目录时保持条目顺序
+        zip.file(
+            "OEBPS/nav.xhtml",
+            `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
 <html
   xmlns="http://www.w3.org/1999/xhtml"
@@ -192,13 +194,14 @@ async function buildEpub({ title, author, sections, cover = null, presetId }, re
     <nav epub:type="toc" id="toc">
       <h1>目录</h1>
       <ol>
-        ${navigationItems.join("\n")}
+        ${createNavigationItems(sections).join("\n")}
       </ol>
     </nav>
     ${cover ? '<nav epub:type="landmarks" hidden="hidden"><h2>导航</h2><ol><li><a epub:type="cover" href="cover.xhtml">封面</a></li></ol></nav>' : ""}
   </body>
 </html>`
-    );
+        );
+    }
 
     // === 6. 核心元数据文件 content.opf ===
     // 包含: 书名,作者,语言,文件清单,阅读顺序

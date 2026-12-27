@@ -166,12 +166,19 @@ let text = getPreset().sampleText;
 const file = { arrayBuffer: async () => new TextEncoder().encode(text).buffer };
 const regenerate = createEpubExporter();
 let lastBlob;
-async function checkSwitch(input, expectReuse) {
+async function checkSwitch(input, expectReuse, expectNavReuse = expectReuse && !!lastBlob) {
     const read = lastBlob && mock.method(lastBlob, 'arrayBuffer');
-    const result = await regenerate(input);
-    if (read) {
-        assert.equal(read.mock.callCount(), Number(expectReuse));
-        read.mock.restore();
+    const write = mock.method(JSZip.prototype, 'file');
+    let result;
+    try {
+        result = await regenerate(input);
+        if (read) assert.equal(read.mock.callCount(), Number(expectReuse));
+        const navWrites = write.mock.calls.filter(({ arguments: [path, data] }) =>
+            path === 'OEBPS/nav.xhtml' && typeof data === 'string');
+        assert.equal(navWrites.length, Number(!expectNavReuse));
+    } finally {
+        write.mock.restore();
+        read?.mock.restore();
     }
     await compareWithCold(input, result);
     lastBlob = result.blob;
@@ -184,11 +191,16 @@ for (const preset of PRESETS) await checkSwitch(await original(preset), true);
 const [first, second] = PRESETS;
 const pristine = await original(first);
 await checkSwitch(pristine, true);
-await checkSwitch({ ...pristine, sections: editSection(pristine.sections, 3, { type: 'chapter', title: '修订' }) }, true);
+const incomplete = await JSZip.loadAsync(await lastBlob.arrayBuffer());
+incomplete.remove('OEBPS/nav.xhtml');
+const partial = await incomplete.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+lastBlob.arrayBuffer = () => partial.arrayBuffer();
+await checkSwitch(pristine, true, false); // 缺失目录时补写
+await checkSwitch({ ...pristine, sections: editSection(pristine.sections, 3, { type: 'chapter', title: '修订' }) }, true, false);
 await checkSwitch(await original(second), false); // 不沿用纠错
 await checkSwitch(pristine, true);
-await checkSwitch({ ...pristine, sections: mergeWithPrevious(pristine.sections, 3) }, true);
-await checkSwitch(pristine, true); // 撤销合并
+await checkSwitch({ ...pristine, sections: mergeWithPrevious(pristine.sections, 3) }, true, false);
+await checkSwitch(pristine, true, false); // 撤销合并
 await checkSwitch(await original(second), true);
 text = text.replace('第一章', '第九章');
 await checkSwitch(await original(first), false);
