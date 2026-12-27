@@ -1,11 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import Icon from './Icon.jsx';
 
 const STORAGE_KEY = 'paperwork-theme';
-const OPTIONS = [
-    { value: 'system', label: '跟随系统' },
-    { value: 'light', label: '浅色' },
-    { value: 'dark', label: '深色' },
-];
+const DARK_QUERY = '(prefers-color-scheme: dark)';
 
 function isValidPreference(value) {
     return value === 'system' || value === 'light' || value === 'dark';
@@ -22,93 +19,54 @@ function readStoredPreference() {
     return isValidPreference(initial) ? initial : 'system';
 }
 
-function resolveTheme(preference, prefersDark) {
-    if (preference === 'light' || preference === 'dark') {
-        return preference;
-    }
-    return prefersDark ? 'dark' : 'light';
+function subscribeSystemTheme(onChange) {
+    const query = window.matchMedia(DARK_QUERY);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
 }
 
-function applyTheme(preference, prefersDark) {
-    const resolved = resolveTheme(preference, prefersDark);
-    const root = document.documentElement;
-    root.dataset.themePreference = preference;
-    root.dataset.theme = resolved;
-    root.style.colorScheme = resolved;
+function readSystemTheme() {
+    return window.matchMedia(DARK_QUERY).matches ? 'dark' : 'light';
 }
 
 export default function ThemeSwitch() {
     const [preference, setPreference] = useState(readStoredPreference);
-    const buttonRefs = useRef([]);
+    const systemTheme = useSyncExternalStore(subscribeSystemTheme, readSystemTheme);
+    const theme = preference === 'system' ? systemTheme : preference;
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    const label = nextTheme === 'dark' ? '切换到深色' : '切换到浅色';
 
     useEffect(() => {
-        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-        applyTheme(preference, mediaQuery.matches);
-
+        const root = document.documentElement;
+        root.dataset.themePreference = preference;
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
         try {
             localStorage.setItem(STORAGE_KEY, preference);
         } catch {
             // Ignore storage errors in restricted browsing modes.
         }
-
-        if (preference !== 'system') return undefined;
-
-        const handleMediaChange = (event) => {
-            applyTheme('system', event.matches);
-        };
-        mediaQuery.addEventListener('change', handleMediaChange);
-        return () => mediaQuery.removeEventListener('change', handleMediaChange);
-    }, [preference]);
+    }, [preference, theme]);
 
     useEffect(() => {
         const handleStorage = (event) => {
             if (event.key !== STORAGE_KEY) return;
-            const next = isValidPreference(event.newValue) ? event.newValue : 'system';
-            setPreference(next);
+            setPreference(isValidPreference(event.newValue) ? event.newValue : 'system');
         };
         window.addEventListener('storage', handleStorage);
         return () => window.removeEventListener('storage', handleStorage);
     }, []);
 
-    function handleKeyDown(event, index) {
-        let nextIndex = null;
-        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-            nextIndex = (index + 1) % OPTIONS.length;
-        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-            nextIndex = (index - 1 + OPTIONS.length) % OPTIONS.length;
-        } else if (event.key === 'Home') {
-            nextIndex = 0;
-        } else if (event.key === 'End') {
-            nextIndex = OPTIONS.length - 1;
-        }
-        if (nextIndex === null) return;
-        event.preventDefault();
-        setPreference(OPTIONS[nextIndex].value);
-        buttonRefs.current[nextIndex]?.focus();
-    }
-
     return (
-        <div className="theme-switch" role="radiogroup" aria-label="外观模式">
-            {OPTIONS.map((option, index) => {
-                const selected = preference === option.value;
-                return (
-                    <button
-                        key={option.value}
-                        ref={(node) => {
-                            buttonRefs.current[index] = node;
-                        }}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        tabIndex={selected ? 0 : -1}
-                        className={selected ? 'is-active' : undefined}
-                        onClick={() => setPreference(option.value)}
-                        onKeyDown={(event) => handleKeyDown(event, index)}
-                    >
-                        {option.label}
-                    </button>
-                );
-            })}
-        </div>
+        <button
+            className="theme-button"
+            type="button"
+            aria-label={label}
+            title={label}
+            // 切回与系统一致的外观时，恢复跟随系统。
+            onClick={() => setPreference(nextTheme === systemTheme ? 'system' : nextTheme)}
+        >
+            <Icon name={nextTheme === 'dark' ? 'moon' : 'sun'} />
+        </button>
     );
 }

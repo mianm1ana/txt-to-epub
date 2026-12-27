@@ -1,34 +1,27 @@
 import { memo } from 'react';
 import { buildHierarchy } from '../utils/hierarchy.js';
-import Icon from './Icon.jsx';
 
 function ChapterList({ sections, selectedIndex, onSelect }) {
     return (
-        <aside className="chapter-list" aria-label="章节目录">
-            <div className="contents-heading"><h2>章节目录 <span>{String(sections.length).padStart(2, "0")}</span></h2></div>
-
-            {sections.length === 0 ? (
-                <div className="contents-empty"><Icon name="list" /><p>生成后显示目录</p></div>
-            ): (
-                buildHierarchy(sections).map(({ section, index, depth }) => (
-                    <button
-                        key={`${section.type}-${section.title}-${index}`}
-                        type="button"
-                        className={[
-                            "chapter-button",
-                            `chapter-button--${section.type}`,
-                            `chapter-button--depth-${depth}`,
-                            index === selectedIndex ? "active" : "",
-                        ].filter(Boolean).join(" ")}
-                        onClick={() => onSelect(index)}
-                        aria-current={index === selectedIndex ? 'true' : undefined}
-                        title={section.title}
-                    >
-                        {section.title}
-                    </button>
-                ))
-            )}
-        </aside>
+        <nav className="chapter-list" aria-label="目录">
+            {buildHierarchy(sections).map(({ section, index, depth }) => (
+                <button
+                    key={`${section.type}-${section.title}-${index}`}
+                    type="button"
+                    className={[
+                        "chapter-button",
+                        `chapter-button--${section.type}`,
+                        `chapter-button--depth-${depth}`,
+                        index === selectedIndex ? "active" : "",
+                    ].filter(Boolean).join(" ")}
+                    onClick={() => onSelect(index)}
+                    aria-current={index === selectedIndex ? 'true' : undefined}
+                    title={section.title}
+                >
+                    {section.title}
+                </button>
+            ))}
+        </nav>
     );
 }
 
