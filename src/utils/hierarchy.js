@@ -26,6 +26,18 @@ export function buildHierarchy(sections) {
     });
 }
 
+// 内置 XHTML 不读取 partTitle / volumeTitle。仅在规范化产生的副本间共享
+// 空标记，不引用原章节；编辑标题、类型或正文时的新对象自然获得新标记。
+const contentKeys = new WeakMap();
+export function sectionContentKey(section) {
+    if (!contentKeys.has(section)) contentKeys.set(section, {});
+    return contentKeys.get(section);
+}
+
 export function normalizeSections(sections) {
-    return buildHierarchy(sections).map(entry => entry.section);
+    return buildHierarchy(sections).map(({ section, index }) => {
+        const original = sections[index];
+        if (section !== original) contentKeys.set(section, sectionContentKey(original));
+        return section;
+    });
 }
