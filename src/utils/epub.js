@@ -1,9 +1,9 @@
 import { escapeXml } from "./book-render.js";
-import { getNovelSource, getPreset } from "../presets/index.js";
+import { getNovelSource, getPreset, sharesNovelFormat } from "../presets/index.js";
 
 import JSZip from "jszip";
 import { identifyCover } from "./cover.js";
-import { buildHierarchy } from "./hierarchy.js";
+import { buildHierarchy, sectionContentKey } from "./hierarchy.js";
 
 /**
  * 生成 EPUB 导航目录。
@@ -22,12 +22,14 @@ function createNavigationItems(sections) {
     return roots.map(render);
 }
 
+const sectionIdentity = section => section;
+
 // 读取旧包的成本随包大小增长，只有足够多的章节仍在原位时才尝试复用。
-function canReuseSections({ positions, count }, sections) {
+function canReuseSections({ positions, count, key }, sections) {
     const minimum = Math.ceil(Math.max(count, sections.length) / 10);
     let matches = 0;
     for (let index = 0; index < sections.length; index++) {
-        if (positions.get(sections[index]) === index && ++matches >= minimum) return true;
+        if (positions.get(key(sections[index])) === index && ++matches >= minimum) return true;
     }
     return false;
 }
@@ -37,6 +39,9 @@ export function createEpubExporter() {
     let previous;
     return async function exportBook(input) {
         const { sections, presetId, cover } = input;
+        const preset = getPreset(presetId);
+        const renderer = preset.renderSection;
+        const key = sharesNovelFormat(preset) ? sectionContentKey : sectionIdentity;
         const source = getNovelSource(sections, presetId);
         // 同一原稿、编码和字节经过相同的内置解析器，原始章节必然逐项同位等价。
         const sameOriginal = source && previous?.source && previous.count === sections.length
@@ -44,7 +49,9 @@ export function createEpubExporter() {
             && source.hash === previous.source.hash;
         let reuse;
         if (previous && previous.cover === cover && (sameOriginal ||
-            (previous.presetId === presetId && canReuseSections(previous, sections)))) {
+            (previous.presetId === presetId && previous.key === key && previous.format.has(preset)
+                && previous.format.has(renderer)
+                && canReuseSections(previous, sections)))) {
             try {
                 // 仅加载本实例自己生成的文件，JSZip 可直接复用同压缩方式的条目。
                 const { blob, positions, count } = previous;
@@ -57,16 +64,20 @@ export function createEpubExporter() {
                     zip.remove('OEBPS/nav.xhtml');
                     zip.remove('OEBPS/content.opf');
                 }
-                reuse = { positions, zip, sameOriginal };
+                reuse = { positions, zip, sameOriginal, key };
             } catch {
                 // Blob 不可读时，仍能从原始章节完整导出。
             }
         }
+        // 等待旧包期间预设也可能被替换，不能把混用渲染器的结果写回缓存。
+        if (preset !== getPreset(presetId) || renderer !== preset.renderSection) return buildEpub(input);
         const result = await buildEpub(input, reuse);
         // 不让缓存延长已退出撤销历史的章节及正文的生命周期。
         const positions = new WeakMap();
-        sections.forEach((section, index) => positions.set(section, index));
-        previous = { source, positions, count: sections.length, presetId, cover, blob: result.blob };
+        sections.forEach((section, index) => positions.set(key(section), index));
+        // 自定义渲染器的闭包可能持有整本书。
+        const format = new WeakSet([preset, renderer]);
+        previous = { source, positions, key, format, count: sections.length, presetId, cover, blob: result.blob };
         return result;
     };
 }
@@ -149,7 +160,7 @@ async function buildEpub({ title, author, sections, cover = null, presetId }, re
         const id = `section-${number}`;
         const fileName = `${id}.xhtml`;
 
-        if (!reuse?.sameOriginal && reuse?.positions.get(section) !== index) {
+        if (!reuse?.sameOriginal && reuse?.positions.get(reuse.key(section)) !== index) {
             zip.file(`OEBPS/${fileName}`, preset.renderSection(section, index));
         }
 

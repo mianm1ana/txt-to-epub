@@ -24,7 +24,7 @@ export function getPreset(id = DEFAULT_PRESET_ID) {
 
 // 仅给内置纯解析器产出的原始数组标记来源。纠错、合并生成新数组，不继承标记。
 const sources = new WeakMap();
-function sharesNovelFormat(preset) {
+export function sharesNovelFormat(preset) {
     return builtins.includes(preset) && preset.parse === parseBookSections && preset.renderSection === createSectionXhtml;
 }
 

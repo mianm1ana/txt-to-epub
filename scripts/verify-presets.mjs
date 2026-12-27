@@ -118,6 +118,49 @@ async function compareWithCold(input, result) {
     }
 }
 
+// 不包装内置渲染器：直接检查哪些章节以新 XHTML 字符串写入，而非加载旧压缩条目。
+const hierarchy = getPreset().parse('第一部 山\n第一卷 海\n' +
+    Array.from({ length: 20 }, (_, i) => `第${i + 1}章 标题\n正文${i}`).join('\n'));
+const part = editSection(hierarchy, 0, { type: 'part', title: '新部' });
+const volume = editSection(part, 1, { type: 'volume', title: '新卷' });
+const body = volume.with(2, { ...volume[2], paragraphs: ['新正文'] });
+const moved = body.with(2, body[3]).with(3, body[2]);
+const all = hierarchy.map((_, i) => i + 1);
+const exportHierarchy = createEpubExporter();
+async function checkWrites(sections, expected, presetId = DEFAULT_PRESET_ID) {
+    const input = { ...book, sections, presetId };
+    const write = mock.method(JSZip.prototype, 'file');
+    let result;
+    try {
+        result = await exportHierarchy(input);
+        const paths = write.mock.calls.map(call => call.arguments)
+            .filter(([path, data]) => /^OEBPS\/section-/.test(path) && typeof data === 'string')
+            .map(([path]) => path);
+        assert.deepEqual(paths, expected.map(n => `OEBPS/section-${n}.xhtml`));
+    } finally {
+        write.mock.restore();
+    }
+    await compareWithCold(input, result);
+}
+await checkWrites(hierarchy, all);
+await checkWrites(part, [1]);
+await checkWrites(volume, [2]);
+await checkWrites(body, [3]);
+await checkWrites(moved, [3, 4]);
+await checkWrites(hierarchy, [1, 2, 3, 4]); // 一次撤销多步
+await checkWrites(part, all, PRESETS[1].id);
+await checkWrites(part, all);
+const builtin = getPreset();
+const renderBuiltin = builtin.renderSection;
+try {
+    builtin.renderSection = (s, i) => renderBuiltin(s, i).replace('</body>', `<p>${s.volumeTitle}</p></body>`);
+    await checkWrites(part, all); // 同 ID 替换渲染器
+    await checkWrites(volume, all); // 自定义渲染依赖卷名，仅部仍同位，低于复用阈值
+} finally {
+    builtin.renderSection = renderBuiltin;
+}
+await checkWrites(volume, all);
+
 // 切排版后必须重读，只有完全相同的原稿才加载旧包。模拟同一文件句柄返回等长的新内容。
 let text = getPreset().sampleText;
 const file = { arrayBuffer: async () => new TextEncoder().encode(text).buffer };
