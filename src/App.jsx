@@ -14,7 +14,6 @@ import './App.css';
 import SectionEditor from './components/SectionEditor';
 import { editSection, mergeWithPrevious } from './utils/section-edit.js';
 import { DEFAULT_PRESET_ID, getPreset } from './presets/index.js';
-import PresetPreview from './components/PresetPreview';
 import ThemeSwitch from './components/ThemeSwitch';
 
 function App() {
@@ -47,6 +46,15 @@ function App() {
   }
 
   const exporter = useRef(null);
+  const chaptersRef = useRef(null);
+  const hasBook = sections.length > 0;
+
+  // 首次生成后目录才出现在下方，带读者过去。
+  useEffect(() => {
+    if (!hasBook) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    chaptersRef.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }, [hasBook]);
 
   function invalidateContent({ keepExporter = false } = {}) {
     if (!keepExporter) exporter.current = null;
@@ -155,7 +163,7 @@ function App() {
       setTitle(selectedFile.name.replace(/\.txt$/i, ""));
     }
 
-    updateStatus(`已选择 ${selectedFile.name}`);
+    updateStatus("");
   }
 
   function handleEncodingChange(event) {
@@ -174,13 +182,13 @@ function App() {
     if (coverLoading || converting) return;
 
     if (!file) {
-      updateStatus("请先选择TXT文件", "error");
+      updateStatus("请先选择 TXT 文件", "error");
       return;
     }
 
     setConverting(true);
     setEpubBlob(null);
-    updateStatus("正在生成...", "working");
+    updateStatus("生成中", "working");
 
     try {
       // Reuse the corrected structure instead of overwriting it by reparsing TXT.
@@ -209,12 +217,17 @@ function App() {
         presetId,
       });
 
+      const counts = [[partCount, "部"], [volumeCount, "卷"], [chapterCount, "章"]]
+        .filter(([count]) => count > 0)
+        .map(([count, unit]) => `${count} ${unit}`)
+        .join(" · ") || "已生成";
+
       setEpubBlob(blob);
       setBookRevision(value => value + 1);
-      updateStatus(`生成成功：${partCount} 部 · ${volumeCount} 卷 · ${chapterCount} 章`, "success");
+      updateStatus(counts, "success");
     } catch (error) {
       console.error(error);
-      updateStatus(`生成EPUB失败: ${error.message}`, "error");
+      updateStatus(`生成失败：${error.message}`, "error");
     } finally {
       setConverting(false);
     }
@@ -222,7 +235,7 @@ function App() {
 
   function handleDownload() {
     if (!epubBlob) {
-      updateStatus("请先生成EPUB", "error");
+      updateStatus("请先生成 EPUB", "error");
       return;
     }
 
@@ -235,39 +248,28 @@ function App() {
   }
 
   const selectedSection = sections[selectedSectionIndex];
-  const workflowStep = epubBlob ? 3 : file ? 2 : 1;
+  const canGenerate = Boolean(file) && !coverLoading && !converting;
+  const canDownload = Boolean(epubBlob) && !coverLoading && !converting;
 
   return (
-    <main className="page">
-      <nav className="masthead" aria-label="品牌信息">
-        <a className="brand" href="#top"><img className="brand-mascot" src="/book-spirit-mark.png" alt="" width="36" height="36" /> <span className="brand-name">纸间</span> <span className="brand-english">PAPERWORK</span></a>
-        <div className="masthead-right">
-          <span className="local-badge"><span className="live-dot" aria-hidden="true" /> 本地制书 · 文件不离开浏览器</span>
+    <div className="page">
+      <header className="masthead">
+        <div className="masthead-bar">
+          <span className="brand"><img src="/book-spirit-mark.png" alt="" width="28" height="28" />纸间</span>
           <ThemeSwitch />
         </div>
-      </nav>
-      <header className="header" id="top">
-        <div className="hero-copy">
-          <h1>
-            <span className="hero-line"><span>把原稿，</span></span>
-            <span className="hero-line hero-line--accent"><span>做成一本留得住的书。</span></span>
-          </h1>
-        </div>
+        <h1>把原稿，做成一本书。</h1>
+        <p className="sub">文件只在本地处理。</p>
       </header>
-      <section className="workflow" aria-label="制书流程">
-        <div className="workflow-title"><strong>制书三步</strong></div>
-        <ol className="workflow-steps">
-          <li aria-current={workflowStep === 1 ? "step" : undefined} className={workflowStep === 1 ? "is-current" : workflowStep > 1 ? "is-done" : ""}><span>01</span><div><b>放入原稿</b></div></li>
-          <li aria-current={workflowStep === 2 ? "step" : undefined} className={workflowStep === 2 ? "is-current" : workflowStep > 2 ? "is-done" : ""}><span>02</span><div><b>校样与目录</b></div></li>
-          <li aria-current={workflowStep === 3 ? "step" : undefined} className={workflowStep === 3 ? "is-current" : ""}><span>03</span><div><b>装订导出</b></div></li>
-        </ol>
-      </section>
 
-      <div className="workspace">
+      <main>
         <BookForm
+          id="book-form"
           fileName={file?.name}
           presetId={presetId}
           onPresetChange={handlePresetChange}
+          hasBook={hasBook}
+          bookRevision={bookRevision}
           title={title}
           author={author}
           encoding={encoding}
@@ -277,44 +279,52 @@ function App() {
           coverError={coverError}
           onCoverChange={handleCoverChange}
           onRemoveCover={handleRemoveCover}
-          canGenerate={Boolean(file) && !coverLoading}
-          canDownload={Boolean(epubBlob) && !coverLoading}
-          status={statusState.text}
-          statusTone={statusState.tone}
           onFileChange={handleFileChange}
           onEncodingChange={handleEncodingChange}
           onTitleChange={handleTitleChange}
           onAuthorChange={handleAuthorChange}
           onGenerate={handleGenerate}
-          onDownload={handleDownload}
         />
 
-        <div className="reading-workspace">
-          <PresetPreview key={presetId} presetId={presetId} hasBook={sections.length > 0} bookRevision={bookRevision} />
-          <section className={`chapter-workspace${sections.length ? " is-ready" : ""}`}>
-            <ChapterList
-              sections={sections}
-              selectedIndex={selectedSectionIndex}
-              onSelect={setSelectedSectionIndex}
-            />
-            <div className={`chapter-detail${selectedSection ? "" : " is-empty"}`}>
-              {selectedSection && <SectionEditor
-                key={`${selectedSectionIndex}-${editRevision}-${file?.name}-${encoding}-${presetId}`}
-                section={selectedSection}
-                previous={sections[selectedSectionIndex - 1]}
-                disabled={converting}
-                canUndo={editHistory.length > 0}
-                onSave={values => applySectionEdit(editSection(sections, selectedSectionIndex, values))}
-                onMerge={() => applySectionEdit(mergeWithPrevious(sections, selectedSectionIndex), selectedSectionIndex - 1)}
-                onUndo={undoSectionEdit}
-              />}
-              <ChapterPreview section={selectedSection} presetId={presetId} />
+        {selectedSection && (
+          <section className="chapters" ref={chaptersRef}>
+            <h2>目录</h2>
+            <div className="chapters-body">
+              <ChapterList
+                sections={sections}
+                selectedIndex={selectedSectionIndex}
+                onSelect={setSelectedSectionIndex}
+              />
+              <div className="chapter-detail">
+                <SectionEditor
+                  key={`${selectedSectionIndex}-${editRevision}-${file?.name}-${encoding}-${presetId}`}
+                  section={selectedSection}
+                  previous={sections[selectedSectionIndex - 1]}
+                  disabled={converting}
+                  canUndo={editHistory.length > 0}
+                  onSave={values => applySectionEdit(editSection(sections, selectedSectionIndex, values))}
+                  onMerge={() => applySectionEdit(mergeWithPrevious(sections, selectedSectionIndex), selectedSectionIndex - 1)}
+                  onUndo={undoSectionEdit}
+                />
+                <ChapterPreview section={selectedSection} presetId={presetId} />
+              </div>
             </div>
           </section>
+        )}
+
+        <div className="actions">
+          <p className={`status status--${statusState.tone}`} role={statusState.tone === "error" ? "alert" : "status"}>
+            {statusState.text}
+          </p>
+          <button className={canDownload ? "button" : "button button--primary"} type="submit" form="book-form" disabled={!canGenerate} aria-busy={converting}>
+            生成 EPUB
+          </button>
+          {canDownload && <button className="button button--primary" type="button" onClick={handleDownload}>下载</button>}
         </div>
-      </div>
-      <footer className="footer"><span>纸间 / PAPERWORK</span><span>TXT → EPUB</span></footer>
-    </main>
+      </main>
+
+      <footer className="footer">纸间</footer>
+    </div>
   );
 }
 
