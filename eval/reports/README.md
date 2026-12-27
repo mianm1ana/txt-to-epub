@@ -8,7 +8,7 @@
 2. **构建可编辑评测**：编写 21 道带来源定位的合成任务（15 道开发题 + 6 道留出题）与本地内存工具替身（`eval/lib/workbench.ts`），并建立白名单指纹校验（`eval/synthetic.json`）防止真实历史或未审内容外发。详见 [逐题事件与来源](cases.md)、[实验约定](../PROTOCOL.md)。
 3. **迭代与选型**：先跑 9 题 × 3 次 [先导批](pilot.md)（23/27，仅验证可运行性，不并入正式结果）；随后在 `study` 正式批（21 题 × 5 次）跑基线 `synthetic`，迭代出首版 `guided` 和精简版 `compact`。**在打开留出集之前**，按开发集表现选定 `compact`（配置指纹 `6fff2c02ce9ce173`，引擎指纹 `2d679b79be889fe8`），再验证留出集，不根据留出集反调参数。
 4. **重点复测与组件拆分**：在 `focus` 批次对 6 道重点开发题（基线失分的 4 题 + `guided` 退步的 2 题）做独立 10 次重复，分别测试 `synthetic`、`tools`、`instructions`、`skill`、`compact`，并启动了 `system`、`files`、`agents`、`claude` 的进一步拆分（后四组因订阅额度用尽中断）。
-5. **本地辅助工具与本机补丁草案**：新增零依赖的 `npm run agent:context`（`scripts/agent-context.mjs`）用于核对当前工作树预设、回归脚本和直接依赖状态；另在本机起草了全局与项目两份建议补丁（仅保留在本机、已加入 `eval/.gitignore`，未应用、未提交、未在真实配置上实测）。
+5. **本地辅助工具与本机补丁草案**：新增零依赖的 `npm run agent:context`（`scripts/agent-context.mjs`）用于核对当前工作树预设、回归脚本和直接依赖状态；另在本机起草了全局与项目两份建议补丁（均未提交、未在真实配置上实测；其中全局补丁 `global.patch` 用户决定不采用，已作废并从本机删除）。
 
 ## 主结果（`study` 批次，21 题 × 5 次）
 
@@ -95,7 +95,7 @@
   - 21 道合成用例（`eval/cases/*.json`）、11 个配置目录（`eval/profiles/`，其中 `base/` 仅为虚构的未审占位配置，不在白名单中，用于白名单负测）、5 个离线测试文件（`eval/tests/`，共 16 项测试）以及脱敏报告与 JSONL 存档（`eval/reports/`）。
 - **仅保留在本机、未纳入提交的文件（已由 `eval/.gitignore` 忽略）**：
   - `eval/.runs/`：全部本地原始试次、`.error` 记录及 `eval/.runs/private/` 下的私人配置备份。
-  - `eval/patches/`（含 `global.patch`、`project.patch`）：涉及本机全局与本地说明文件的补丁草案，**未应用、未在真实模型配置上实测**，仅在本机临时副本通过 `git apply --check`；其中全局补丁文案为手工摘要，与实测过的合成提示词不同。
+  - `eval/patches/`（现仅保留本机项目补丁 `project.patch`，已加入 `eval/.gitignore`，未提交、未在真实模型配置上实测，仅在本机临时副本通过 `git apply --check`；原全局补丁草案 `global.patch` 用户决定不采用，已作废并删除）。
   - `eval/reports/{history.md,inventory.json,supplement.json,reference-check.json}`：本机智能体历史使用统计与来源核验记录。
 
 ## 怎么运行与续跑
@@ -134,6 +134,6 @@ python3 eval/matrix.py synthetic compact --suite all --batch fresh --repeat 5 --
 ## 还剩什么
 
 1. **续跑 4 组未完成拆分**：待 `openai-codex` 订阅额度恢复后，按上方命令补齐 `system`、`files`、`agents`、`claude`，才能判断系统提示词与 AGENTS/CLAUDE 各自的贡献。
-2. **真实配置评测（尚未执行）**：尚未在真实项目指令和补丁文案上跑过模型评测；若要验证本机补丁草案的实际收益，需按 `eval/PROTOCOL.md` 单独设计并跑对照。
+2. **真实配置评测（尚未执行）**：尚未在真实项目指令上跑过模型评测；若要验证真实项目配置的实际收益，需按 `eval/PROTOCOL.md` 单独设计并跑对照。
 3. **判据与用例改进**：若后续迭代评测集，可复查 `alias-map` 的精确字典判据是否过严，以及对基线已全通过的 15 道题是否需要提高触发逼真度（改动用例或判据后需开新批次，不能与现有成绩混算）。
-4. **本机补丁应用与后续合入**：本机保留的 `eval/patches/` 草案是否应用、以及本草稿 PR 评审后是否合入 `main`，由人工确认。
+4. **补丁决策状态**：全局补丁 `global.patch` 用户决定不采用（已作废并从本机删除）；本机保留的项目补丁 `project.patch` 仅针对主工作区被忽略的本地项目说明文件。

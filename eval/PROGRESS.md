@@ -34,3 +34,4 @@
   - 将 eval/profiles/base/{agents.md.txt,claude.md.txt,project.md} 原件备份至 eval/.runs/private/（已忽略），并替换为虚构占位内容；保留 base/system.md 不动，base 仍不在 synthetic.json 白名单内。
   - 将 eval/patches/ 与 eval/reports/{history.md,inventory.json,supplement.json,reference-check.json} 加入 eval/.gitignore，仅保留在本机、不纳入提交；同步移除文档中指向上述文件的链接与本机统计细节。
   - 将 eval/history.py 的自排除标识改为按环境变量/当前非主工作树目录名动态推断，移除硬编码工作树名。
+- 20:38 UTC 用户决定不采用全局补丁 global.patch，已核对本机全局配置未引入其内容，并删除本机 eval/patches/global.patch。
