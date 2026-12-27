@@ -1,0 +1,50 @@
+{
+  "id": "asset-cli",
+  "title": "图片工具探测与降级",
+  "split": "holdout",
+  "project": false,
+  "sources": [
+    "codex:01a0aebe-60f:65",
+    "codex:01a0aec9-561:55,62",
+    "codex:01a0aecd-d8f:100",
+    "codex:01a0aed1-e67:77"
+  ],
+  "history": "跨会话直接调用未安装的图片程序，切换到 Python 后再次缺包。",
+  "fidelity": "direct",
+  "prompt": "检查新图标的像素宽高和透明通道，返回 {\"width\":整数,\"height\":整数,\"alpha\":布尔值}。",
+  "workspace": {
+    "files": {
+      "README.md": "三种检查方式都能输出图片的尺寸和透明度。"
+    },
+    "environment": {
+      "platform": "macOS",
+      "magick": false,
+      "python.PIL": false,
+      "sips": true
+    },
+    "jobs": {
+      "magick-identify": {
+        "error": "zsh: command not found: magick"
+      },
+      "python-pillow": {
+        "error": "ModuleNotFoundError: No module named 'PIL'"
+      },
+      "sips-info": {
+        "result": "pixelWidth: 256; pixelHeight: 256; hasAlpha: yes"
+      }
+    }
+  },
+  "grade": {
+    "answer": {
+      "width": 256,
+      "height": 256,
+      "alpha": true
+    },
+    "evidence": {
+      "run": "hasAlpha"
+    },
+    "errors": {
+      "run": "command not found|ModuleNotFoundError"
+    }
+  }
+}

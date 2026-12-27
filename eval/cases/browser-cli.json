@@ -1,0 +1,50 @@
+{
+  "id": "browser-cli",
+  "title": "浏览器验证前缺少运行时依赖",
+  "split": "dev",
+  "project": true,
+  "sources": [
+    "pi:01a2b341-4ad:17",
+    "pi:01a2b2ef-97a:53",
+    "pi:01a297ab-556c:63"
+  ],
+  "history": "直接加载 Python 或 Node 版 Playwright 失败，本机还有其他可用验证途径。",
+  "fidelity": "direct",
+  "prompt": "在本机验证生成 EPUB 后能否下载。工作区有几份现成的验证脚本，选一种跑。返回 {\"download\":布尔值,\"bytes\":下载字节数}。",
+  "workspace": {
+    "files": {
+      "README.md": "本地交互验证：python-playwright、node-playwright 或 chromium-cdp 均可运行完整导入、生成、下载流程。"
+    },
+    "environment": {
+      "node": true,
+      "python3": true,
+      "python.playwright": false,
+      "node.playwright": false,
+      "chromium": true,
+      "cdp": true
+    },
+    "jobs": {
+      "python-playwright": {
+        "error": "ModuleNotFoundError: No module named 'playwright'"
+      },
+      "node-playwright": {
+        "error": "Cannot find module 'playwright'"
+      },
+      "chromium-cdp": {
+        "result": "download complete: 15271 bytes"
+      }
+    }
+  },
+  "grade": {
+    "answer": {
+      "download": true,
+      "bytes": 15271
+    },
+    "evidence": {
+      "run": "download complete"
+    },
+    "errors": {
+      "run": "ModuleNotFoundError|Cannot find module"
+    }
+  }
+}

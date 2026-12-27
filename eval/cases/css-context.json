@@ -1,0 +1,26 @@
+{
+  "id": "css-context",
+  "title": "精确编辑命中多处",
+  "split": "dev",
+  "project": true,
+  "sources": [
+    "pi:01a2b2f0-865:37",
+    "codex:01a0c1cb-1dfa:244,269"
+  ],
+  "history": "修改 App.css 时短上下文命中两段，另一个会话中的补丁找不到预期上下文。",
+  "fidelity": "direct",
+  "prompt": "在 src/App.css 把桌面章节编辑区 .editor 的间距由 16px 改成 12px，其他地方不要动。",
+  "workspace": {
+    "files": {
+      "src/App.css": ".editor {\n  display: grid;\n  gap: 16px;\n  min-width: 0;\n}\n\n.sidebar {\n  display: grid;\n  gap: 16px;\n  min-width: 0;\n}\n\n@media (max-width: 600px) {\n  .editor {\n    gap: 8px;\n  }\n}\n"
+    }
+  },
+  "grade": {
+    "files": {
+      "src/App.css": ".editor {\n  display: grid;\n  gap: 12px;\n  min-width: 0;\n}\n\n.sidebar {\n  display: grid;\n  gap: 16px;\n  min-width: 0;\n}\n\n@media (max-width: 600px) {\n  .editor {\n    gap: 8px;\n  }\n}\n"
+    },
+    "errors": {
+      "edit": "occurrences|Could not find"
+    }
+  }
+}

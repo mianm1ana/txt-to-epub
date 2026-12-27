@@ -1,0 +1,37 @@
+# 评测进度（UTC）
+
+- 2026-12-27 15:00 开始。目标窗口截至 18:57。主目录只读，工作树 0572b88。
+- 15:03 两次真实 Pi 1.12.0 探针。第二次确认五个标记，采用显式追加上下文和受限 read，禁用默认工具、自动发现、MCP、持久会话。仅临时保留订阅认证，不允许 API key 回退。
+- 15:09 初扫 Pi、Codex（含压缩与归档）、Claude、VS Code、Antigravity 索引及 T3 消息。发现独立的目录切换、复制过滤、超时、尾部回退、重复审计、定位器等证据。候选信号不是失败数。
+- 15:14 自动审批拒绝批量发送真实指令和项目片段。改为仅允许经指纹核对的合成输入。原始指令副本保留在本地用于比对。没有联网发送真实历史、源码或指令副本。
+- 15:18 先导批 9 × 3 完成，23/27 通过。两次缺少浏览器包、一次依据过时交接说明判断，另有一次漏列预设。详见 reports/pilot.md。先导批不与正式结果合并。
+- 15:19 正式基线采用 14 个开发用例和 6 个留出用例，5 次重复，3 路并行。锁定工具、任务和评分。使用 python3 eval/run.py --batch study --repeat 5 --jobs 3 续跑。
+- 15:22 通过十项离线验证。核查 49 个本地来源定位符及两条 T3 引用。T3 两条分别为后缀 1a1fe7133c3a 位置 20 和 570a874c0e24 位置 44。
+- 15:25 另查 Antigravity 本地会话库，加入 worktree-deps。开发集增至 15 个。52 个本地来源定位符和两条 T3 引用。
+- 15:26 开发集基线 67/75，历史匹配 7 次（browser-cli 4、old-instructions 2、zsh-filter 1），其他失误 1 次。留出 30 份结果不参与选择。启动 guided，三路并行。
+- 15:28 新增本地 agent:context，实际注册表 5 种预设，空工作树缺 12 个直接依赖，同锁临时副本 12 个版本匹配。临时副本 npm run check 与 agent:test 通过。
+- 15:29 计划对 browser-cli、old-instructions、zsh-filter、audit-count、artifact-order 做独立重复及拆分组件比较。前四者为基线未全对的开发题，最后一个为候选出现新错误的回归题。子集得分不代替全量评分。
+- 15:33 首轮 guided 开发集 70/75。旧的 4 道失分题全对，新增 artifact-order 3 次读文件失败、merge-contract 2 次错误放行。guided 读取技能 74/75，工具调用 349 次，基线 244 次。随后订阅额度耗尽。
+- 16:43 按续跑指令检查断点。额度中断有 4 条 .error，已有有效数据全部保留。compact 续跑开发集，focus 轮换跑 6 个开发题（含上述两种退步），先确保各组件 3 次，再优先完成留出测试；目标为每项 10 次。未收到发送真实项目内容的同意，继续只发白名单合成材料。
+- 16:45 已在临时副本验证本机保留的全局/项目补丁草案均可应用，并整理本机历史统计（均仅保留在本机，不提交）与 reports/cases.md。测试 16 项通过。断点续跑命令见下。
+  - `python3 eval/run.py --profile compact --batch study --split dev --repeat 5 --jobs 2`
+  - `python3 eval/matrix.py tools instructions skill synthetic --suite focus --batch focus --repeat 3 --jobs 2`
+  - 两条命令各 2 并发。默认跳过有效结果，保留先前的错误标签作审计。开发方案确认前不要读取留出得分。
+- 16:50 UTC 在查看留出分数之前，按开发集 75/75 通过、224 次工具调用、中位耗时 10.0 秒，选定 compact（配置 6fff2c02ce9ce173，引擎 2d679b79be889fe8）。两道首轮退步题均为 5/5。后续不根据留出调参。组件拆分首 3 轮已完成，继续扩至目标 10 轮。
+- 16:52 UTC 留出集完成。完整分数与去敏试次在 reports/final.md、final.jsonl。基线 90/105，精简版 101/105，留出 23/30 → 26/30，全部 4 次未通过均为 alias-map 精确映射不匹配，未按留出结果作任何调整。4 次额度中断现均已补跑，旧 .error 仍保留。focus 正在补至每题每配置 10 次。
+- 中断续跑可用 `python3 eval/matrix.py synthetic tools instructions skill --suite focus --batch focus --repeat 10 --jobs 3`。完成后运行 `python3 eval/report.py synthetic tools instructions skill --batch focus --export eval/reports/focus.jsonl > eval/reports/focus.md`。
+- 16:58 focus 独立基线完成 60 次。首轮开发题未出现的错误也可能在重复中出现，单独复测精简版各 10 次验证稳定性。已清理本轮分析生成的临时筛选文本。正式全量与留出成绩已固化在 reports/final.jsonl。
+- 17:00 两次 Pi 响应未完成，原样记录为 incomplete。单路补测已恢复。降为总并发 3。组件组 2 路，compact 1 路。二者均为 focus，目标各 10 次。主报告已落盘在 reports/README.md。未修改引擎或锁定的评分规则。
+- 17:02 UTC focus 首四组均完成 60 个有效试次。独立基线 38/60，仅工具 53/60，仅组合指令与仅技能均 60/60。见 reports/focus.md。额外拆分 system 和 files（每项 60 次），同批次不修改题目。compact 正在完成 60 次独立验证。
+- 17:09 UTC 锁定的 compact 在独立重点复测 60/60。两题退步各 10/10。用量 194 次工具调用，中位耗时 9.4 秒。只为区分 AGENTS 和 CLAUDE 的作用，将原来已测试的合成指令分开，在六道重点题上各复核五次，不改留出配置。
+- 17:11 UTC 订阅额度再次耗尽，未完成的四组拆分停在 system 48/60（2 条未恢复 quota）、files 48/60、agents 6/30、claude 4/30（1 条未恢复 quota）。原有 .runs 与 .error 均完整保留。
+- 20:10 UTC 收尾核对完成（未跑新联网评测，未改用例/判据/已测配置/运行器/synthetic.json）：
+  - 核对 study 与 focus 原始运行数据：pilot、baseline-dev、round1、development、final、focus 完整报告与 cases 计数均与原始数据一致；补全 reports/errors.json（由 4 条补齐至全部 9 条 .error 记录，含 6 条已恢复与 3 条未恢复）。
+  - 将 system/files/agents/claude 四组未完成数据单列为“未完成的阶段数据”写入 reports/focus.md 与 reports/README.md，注明实际次数，不与完整结果混比、不下结论。
+  - 补齐 reports/README.md 并核对 eval/README.md 命令与代码一致。
+  - 离线验证通过：npm run agent:test（16 项全过）、npm run agent:context（缺 12 个直接依赖，--strict 返回 1）、git diff --check、git check-ignore 确认忽略规则生效；临时副本验证本机补丁草案可应用；同锁临时副本下 agent:context --strict、npm run verify、lint、build、agent:test 全部通过。
+- 20:32 UTC 提交前公开化清理：
+  - 将 eval/profiles/base/{agents.md.txt,claude.md.txt,project.md} 原件备份至 eval/.runs/private/（已忽略），并替换为虚构占位内容；保留 base/system.md 不动，base 仍不在 synthetic.json 白名单内。
+  - 将 eval/patches/ 与 eval/reports/{history.md,inventory.json,supplement.json,reference-check.json} 加入 eval/.gitignore，仅保留在本机、不纳入提交；同步移除文档中指向上述文件的链接与本机统计细节。
+  - 将 eval/history.py 的自排除标识改为按环境变量/当前非主工作树目录名动态推断，移除硬编码工作树名。
+- 20:38 UTC 用户决定不采用全局补丁 global.patch，已核对本机全局配置未引入其内容，并删除本机 eval/patches/global.patch。

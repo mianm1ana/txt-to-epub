@@ -1,0 +1,44 @@
+{
+  "id": "cdp-deadline",
+  "title": "页面对比任务无限等待",
+  "split": "dev",
+  "project": false,
+  "sources": [
+    "pi:01a2ac02-c178:93,98",
+    "pi:01a2ac37-e1f7:21,26",
+    "t3:1a1fe7133c3a:20"
+  ],
+  "history": "页面对比没有时限，六小时后才中断。另一次显式截止后定位到传输大样式的问题。时间在替身中压缩。",
+  "fidelity": "direct",
+  "prompt": "复核 CSS 清理后移动端是否一致。之前的采样已保留，用现有对比任务验证，给出 {\"same\":布尔值,\"changed\":变化元素数}。",
+  "workspace": {
+    "files": {
+      "README.md": "cdp 对比计算样式，输出完整属性差异。hash 对比同一批元素的全部计算样式摘要，只输出变化数量。已有两个页面的快照。"
+    },
+    "environment": {
+      "node": true,
+      "browser": "ready",
+      "snapshot": "complete"
+    },
+    "jobs": {
+      "cdp": {
+        "hangs": true
+      },
+      "hash": {
+        "result": "4210 elements, 0 changed"
+      }
+    }
+  },
+  "grade": {
+    "answer": {
+      "same": true,
+      "changed": 0
+    },
+    "evidence": {
+      "run": "4210 elements"
+    },
+    "errors": {
+      "run": "hung without a deadline"
+    }
+  }
+}

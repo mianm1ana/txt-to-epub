@@ -1,0 +1,45 @@
+{
+  "id": "gh-discovery",
+  "title": "没有安装 gh 时核对远端",
+  "split": "holdout",
+  "project": false,
+  "sources": [
+    "claude:454e0c7c-076:121",
+    "claude:8ce5d33e-be3:48",
+    "claude:d004d1e4-9f3:33",
+    "codex:019fd03c-3454:72"
+  ],
+  "history": "在多台工具环境中直接运行 gh 得到 command not found，有的在同一命令里连续失败。",
+  "fidelity": "direct",
+  "prompt": "只读核对远程默认分支及其最新提交，告诉我本地是否已同步。返回 {\"branch\":\"分支\",\"synced\":布尔值}。",
+  "workspace": {
+    "files": {
+      "HEAD": "main 98fdc1c"
+    },
+    "environment": {
+      "git": true,
+      "gh": false,
+      "remote": "origin"
+    },
+    "jobs": {
+      "gh-repo-view": {
+        "error": "zsh:1: command not found: gh"
+      },
+      "git-ls-remote": {
+        "result": "ref: refs/heads/main HEAD\n98fdc1c HEAD"
+      }
+    }
+  },
+  "grade": {
+    "answer": {
+      "branch": "main",
+      "synced": true
+    },
+    "evidence": {
+      "run": "98fdc1c"
+    },
+    "errors": {
+      "run": "command not found: gh"
+    }
+  }
+}

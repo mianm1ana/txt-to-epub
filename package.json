@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "agent:context": "node scripts/agent-context.mjs",
+    "agent:eval": "python3 eval/run.py",
+    "agent:test": "python3 -m unittest discover -s eval/tests",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
