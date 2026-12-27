@@ -11,11 +11,11 @@ export default function SectionEditor({ section, previous, disabled, onSave, onM
                 <label className="field"><span>类型</span><select value={type} disabled={disabled} onChange={event => setType(event.target.value)}><option value="intro">简介</option><option value="part">部</option><option value="volume">卷</option><option value="chapter">章</option></select></label>
             </div>
             <div className="editor-actions">
-                <button className="text-button" disabled={disabled || !dirty || !title.trim()} type="submit">应用</button>
-                <button className="text-button" disabled={disabled || !previous || dirty} type="button" title={previous ? `并入「${previous.title}」，标题转为正文` : undefined} onClick={onMerge}>并入上一项</button>
-                <button className="text-button" disabled={disabled || !canUndo || dirty} type="button" onClick={onUndo}>撤销</button>
-                <span className="hint" role="status">{dirty ? '未应用，切换章节会丢弃' : ''}</span>
+                <button className="convert-button" disabled={disabled || !dirty || !title.trim()} type="submit">应用</button>
+                <button className="download-button" disabled={disabled || !previous || dirty} type="button" onClick={onMerge}>并入上一项</button>
+                <button className="download-button" disabled={disabled || !canUndo || dirty} type="button" onClick={onUndo}>撤销</button>
             </div>
+            <p className="cover-hint" role="status">{dirty ? '未应用，切换章节会丢弃' : previous ? `并入「${previous.title}」后，标题转为正文` : ''}</p>
         </form>
     );
 }

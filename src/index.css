@@ -24,17 +24,22 @@
   --n9: #24231f;
   --n10: #141312;
   --accent: #c56473;
+  --accent-btn: #b55060;
+  --accent-hover: #9f4150;
+  --accent-ink: #fefefb;
   --paper: #fefefb;
   --line: rgba(24, 24, 27, .12);
   --reading-page: #ffffff;
   --error: #a64949;
+  --success: #4f6f52;
 
   --serif: 'Yohaku Latin', 'Songti SC', 'Source Han Serif SC', 'Noto Serif CJK SC', serif;
   --sans: -apple-system, 'PingFang SC', 'Noto Sans CJK SC', system-ui, sans-serif;
   --mono: 'SF Mono', Menlo, Consolas, 'PingFang SC', monospace;
   --ease: cubic-bezier(.22, 1, .36, 1);
 
-  --radius: 6px;
+  --radius-control: 6px;
+  --radius-surface: 8px;
 
   color-scheme: light;
   font-family: var(--sans);
@@ -55,9 +60,13 @@
   --n9: #f0f0f0;
   --n10: #f8f8f8;
   --accent: #e095a4;
+  --accent-btn: #e095a4;
+  --accent-hover: #ebb0bc;
+  --accent-ink: #1a1814;
   --paper: #1a1814;
   --line: rgba(255, 255, 255, .14);
   --error: #e09898;
+  --success: #9ec09e;
   color-scheme: dark;
 }
 
@@ -74,9 +83,13 @@
     --n9: #f0f0f0;
     --n10: #f8f8f8;
     --accent: #e095a4;
+    --accent-btn: #e095a4;
+    --accent-hover: #ebb0bc;
+    --accent-ink: #1a1814;
     --paper: #1a1814;
     --line: rgba(255, 255, 255, .14);
     --error: #e09898;
+    --success: #9ec09e;
     color-scheme: dark;
   }
 }
@@ -97,10 +110,9 @@ body {
   overflow-x: hidden;
   background: var(--paper);
   color: var(--n9);
-  font-family: var(--serif);
-  font-size: 15px;
-  line-height: 1.8;
-  letter-spacing: .01em;
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.65;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -108,7 +120,6 @@ button,
 input,
 select {
   font: inherit;
-  letter-spacing: inherit;
 }
 
 button,
