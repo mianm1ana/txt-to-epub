@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { readCover } from "./utils/cover";
 
@@ -39,16 +39,35 @@ function App() {
   const [epubBlob, setEpubBlob] = useState(null);
   const [statusState, setStatusState] = useState({ text: "", tone: "idle" });
   const [converting, setConverting] = useState(false);
+  const [downloaded, setDownloaded] = useState(false);
 
   const [cover, setCover] = useState(null);
   const [coverLoading, setCoverLoading] = useState(false);
   const [coverError, setCoverError] = useState("");
+
+  const workflowRef = useRef(null);
+  const workflowIndicatorRef = useRef(null);
+  const downloadTimerRef = useRef(null);
 
   useEffect(() => {
     return () => {
       if (cover) URL.revokeObjectURL(cover.previewUrl);
     };
   }, [cover]);
+
+  useEffect(() => {
+    return () => {
+      if (downloadTimerRef.current) clearTimeout(downloadTimerRef.current);
+    };
+  }, []);
+
+  function clearDownloaded() {
+    if (downloadTimerRef.current) {
+      clearTimeout(downloadTimerRef.current);
+      downloadTimerRef.current = null;
+    }
+    setDownloaded(false);
+  }
 
   function updateStatus(text, tone = "info") {
     setStatusState({ text, tone });
@@ -58,6 +77,7 @@ function App() {
 
   function invalidateContent({ keepExporter = false } = {}) {
     if (!keepExporter) exporter.current = null;
+    clearDownloaded();
     setEpubBlob(null);
   }
 
@@ -242,10 +262,55 @@ function App() {
       epubBlob,
       `${safeFilename(bookTitle)}.epub`,
     )
+
+    setDownloaded(true);
+    if (downloadTimerRef.current) clearTimeout(downloadTimerRef.current);
+    downloadTimerRef.current = setTimeout(() => {
+      setDownloaded(false);
+      downloadTimerRef.current = null;
+    }, 1250);
   }
 
   const selectedSection = sections[selectedSectionIndex];
   const workflowStep = epubBlob ? 3 : file ? 2 : 1;
+
+  useLayoutEffect(() => {
+    const workflow = workflowRef.current;
+    const indicator = workflowIndicatorRef.current;
+    if (!workflow || !indicator) return;
+
+    let rafId = 0;
+
+    function positionIndicator() {
+      const items = workflow.querySelectorAll('.workflow-steps li');
+      const current = items[workflowStep - 1];
+      if (!current) return;
+      const style = getComputedStyle(current);
+      const padLeft = parseFloat(style.paddingLeft) || 0;
+      const padRight = parseFloat(style.paddingRight) || 0;
+      const left = current.offsetLeft + padLeft;
+      const width = Math.max(24, current.offsetWidth - padLeft - padRight);
+      indicator.style.transform = `translateX(${left}px)`;
+      indicator.style.width = `${width}px`;
+      if (!indicator.dataset.ready) {
+        rafId = requestAnimationFrame(() => {
+          indicator.dataset.ready = 'true';
+        });
+      }
+    }
+
+    positionIndicator();
+
+    const observer = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(positionIndicator)
+      : null;
+    observer?.observe(workflow);
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      observer?.disconnect();
+    };
+  }, [workflowStep]);
 
   return (
     <main className="page">
@@ -264,12 +329,13 @@ function App() {
           </h1>
         </div>
       </header>
-      <section className="workflow" aria-label="制书流程">
+      <section className="workflow" ref={workflowRef} aria-label="制书流程">
         <ol className="workflow-steps">
           <li aria-current={workflowStep === 1 ? "step" : undefined} className={workflowStep === 1 ? "is-current" : workflowStep > 1 ? "is-done" : ""}><span>01</span><div><b>原稿</b></div></li>
           <li aria-current={workflowStep === 2 ? "step" : undefined} className={workflowStep === 2 ? "is-current" : workflowStep > 2 ? "is-done" : ""}><span>02</span><div><b>校样</b></div></li>
           <li aria-current={workflowStep === 3 ? "step" : undefined} className={workflowStep === 3 ? "is-current" : ""}><span>03</span><div><b>导出</b></div></li>
         </ol>
+        <span className="workflow-indicator" ref={workflowIndicatorRef} aria-hidden="true" />
       </section>
 
       <div className="workspace">
@@ -281,6 +347,7 @@ function App() {
           author={author}
           encoding={encoding}
           converting={converting}
+          downloaded={downloaded && Boolean(epubBlob)}
           cover={cover}
           coverLoading={coverLoading}
           coverError={coverError}
@@ -317,7 +384,11 @@ function App() {
                 onMerge={() => applySectionEdit(mergeWithPrevious(sections, selectedSectionIndex), selectedSectionIndex - 1)}
                 onUndo={undoSectionEdit}
               />}
-              <ChapterPreview section={selectedSection} presetId={presetId} />
+              <ChapterPreview
+                section={selectedSection}
+                presetId={presetId}
+                sectionKey={`${selectedSectionIndex}-${presetId}-${editRevision}`}
+              />
             </div>
           </section>
         </div>

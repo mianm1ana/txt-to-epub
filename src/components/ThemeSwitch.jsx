@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Icon from './Icon.jsx';
 
 const STORAGE_KEY = 'paperwork-theme';
@@ -31,6 +31,8 @@ function readSystemTheme() {
 
 export default function ThemeSwitch() {
     const [preference, setPreference] = useState(readStoredPreference);
+    const [switchCount, setSwitchCount] = useState(0);
+    const switchTimerRef = useRef(null);
     const systemTheme = useSyncExternalStore(subscribeSystemTheme, readSystemTheme);
     const theme = preference === 'system' ? systemTheme : preference;
     const nextTheme = theme === 'dark' ? 'light' : 'dark';
@@ -57,16 +59,36 @@ export default function ThemeSwitch() {
         return () => window.removeEventListener('storage', handleStorage);
     }, []);
 
+    useEffect(() => {
+        return () => {
+            if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+            document.documentElement.classList.remove('is-theme-switching');
+        };
+    }, []);
+
+    function handleToggle() {
+        const root = document.documentElement;
+        root.classList.add('is-theme-switching');
+        if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+        switchTimerRef.current = setTimeout(() => {
+            root.classList.remove('is-theme-switching');
+        }, 300);
+        setSwitchCount((count) => count + 1);
+        // 切回与系统一致的外观时，恢复跟随系统。
+        setPreference(nextTheme === systemTheme ? 'system' : nextTheme);
+    }
+
     return (
         <button
             className="theme-button"
             type="button"
             aria-label={label}
             title={label}
-            // 切回与系统一致的外观时，恢复跟随系统。
-            onClick={() => setPreference(nextTheme === systemTheme ? 'system' : nextTheme)}
+            onClick={handleToggle}
         >
-            <Icon name={nextTheme === 'dark' ? 'moon' : 'sun'} />
+            <span key={switchCount} className={switchCount > 0 ? 'theme-icon-turn' : undefined}>
+                <Icon name={nextTheme === 'dark' ? 'moon' : 'sun'} />
+            </span>
         </button>
     );
 }

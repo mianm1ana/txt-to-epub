@@ -26,20 +26,29 @@ function PresetPreview({ presetId, hasBook, bookRevision = 0 }) {
                     {sampleExpanded ? '收起' : '样张'} <Icon name="chevron" />
                 </button>
             </div>
-            <div className="sample-body" id="sample-body" hidden={!sampleExpanded}>
-                <div className="paper-stage">
-                    <iframe
-                        className="preset-sample-frame"
-                        title={`${preset.name}样张`}
-                        sandbox=""
-                        srcDoc={createPreviewDocument(samples[selectedIndex], presetId)}
-                    />
+            <div
+                className={`sample-body collapsible${sampleExpanded ? ' is-open' : ''}`}
+                id="sample-body"
+                aria-hidden={!sampleExpanded}
+                inert={!sampleExpanded || undefined}
+            >
+                <div className="collapsible-inner">
+                    <div className="paper-stage">
+                        <div key={`${presetId}-${selectedIndex}`} className="paper-sheet-turn">
+                            <iframe
+                                className="preset-sample-frame"
+                                title={`${preset.name}样张`}
+                                sandbox=""
+                                srcDoc={createPreviewDocument(samples[selectedIndex], presetId)}
+                            />
+                        </div>
+                    </div>
+                    <details className="preset-rules">
+                        <summary>划分规则</summary>
+                        <ul>{preset.rules.map((rule) => <li key={rule}>{rule}</li>)}</ul>
+                        <pre>{preset.sampleText}</pre>
+                    </details>
                 </div>
-                <details className="preset-rules">
-                    <summary>划分规则</summary>
-                    <ul>{preset.rules.map((rule) => <li key={rule}>{rule}</li>)}</ul>
-                    <pre>{preset.sampleText}</pre>
-                </details>
             </div>
         </section>
     );

@@ -37,6 +37,13 @@
   --sans: -apple-system, 'PingFang SC', 'Noto Sans CJK SC', system-ui, sans-serif;
   --mono: 'SF Mono', Menlo, Consolas, 'PingFang SC', monospace;
   --ease: cubic-bezier(.22, 1, .36, 1);
+  --ease-hairline: cubic-bezier(.25, 1, .5, 1);
+  --dur-press: 90ms;
+  --dur-micro: 180ms;
+  --dur-base: 260ms;
+  --dur-slide: 340ms;
+  --dur-enter: 480ms;
+  --stagger: 70ms;
 
   --radius-control: 6px;
   --radius-surface: 8px;

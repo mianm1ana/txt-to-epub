@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { PRESETS, getPreset } from "../presets/index.js";
 import Icon from "./Icon.jsx";
 
@@ -14,6 +15,7 @@ function BookForm({
     author,
     encoding,
     converting,
+    downloaded,
     canGenerate,
     canDownload,
     status,
@@ -25,12 +27,44 @@ function BookForm({
     onGenerate,
     onDownload
 }) {
+    const [dragOver, setDragOver] = useState(false);
+    const hasCoverContent = Boolean(cover || coverLoading || coverError);
+    const autoCoverKey = cover ? `cover-${cover.previewUrl}` : coverLoading ? "loading" : coverError ? `err-${coverError}` : "empty";
+    const [coverToggle, setCoverToggle] = useState({ key: autoCoverKey, open: hasCoverContent });
+    const coverExpanded = coverToggle.key === autoCoverKey ? coverToggle.open : hasCoverContent;
+
+    function handleUploadDragEnter() {
+        if (converting) return;
+        setDragOver(true);
+    }
+
+    function handleUploadDragLeave(event) {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+            setDragOver(false);
+        }
+    }
+
+    function handleUploadDrop() {
+        setDragOver(false);
+    }
+
     return (
         <form className="form" onSubmit={onGenerate}>
             <h2 className="form-heading">原稿</h2>
             <fieldset className="form-group" aria-label="原稿">
-                <label className="field upload-field">
-                    <span className="upload-prompt"><Icon name="upload" /><strong>{fileName || "选择原稿"}</strong><small>{fileName ? "更换" : "TXT"}</small></span>
+                <label
+                    className={`field upload-field${dragOver ? " is-dragover" : ""}`}
+                    onDragEnter={handleUploadDragEnter}
+                    onDragLeave={handleUploadDragLeave}
+                    onDrop={handleUploadDrop}
+                >
+                    <span className={`upload-prompt${fileName ? " is-loaded" : ""}`}>
+                        <Icon name="upload" />
+                        <strong key={fileName || "empty"} className={fileName ? "file-settle" : undefined}>
+                            {fileName || "选择原稿"}
+                        </strong>
+                        <small>{fileName ? "更换" : "TXT"}</small>
+                    </span>
 
                     <input
                         type="file"
@@ -92,30 +126,48 @@ function BookForm({
                 </label>
             </fieldset>
 
-            <details className="cover-field" open={Boolean(cover || coverLoading || coverError)}>
-                <summary><span>封面</span><Icon name="chevron" /></summary>
-                <div className="cover-content">
-                    <label className="field cover-upload">
-                        <span className="cover-upload-prompt"><Icon name="image" /><strong>{cover ? "更换图片" : "选择图片"}</strong><small>JPG / PNG，10 MB 内</small></span>
-                        <input
-                            type="file"
-                            accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-                            aria-label="封面图片"
-                            disabled={converting || coverLoading}
-                            onChange={onCoverChange}
-                        />
-                    </label>
-                    {coverLoading && <p role="status">读取中</p>}
-                    {coverError && <p className="cover-error" role="alert">{coverError}</p>}
-                    {cover && (
-                        <div className="cover-preview">
-                            <img src={cover.previewUrl} alt="封面预览" />
-                            <p>{cover.name}</p>
-                            <button type="button" className="download-button" disabled={converting || coverLoading} onClick={onRemoveCover}>移除</button>
+            <div className="cover-field">
+                <button
+                    type="button"
+                    className="cover-summary"
+                    aria-expanded={coverExpanded}
+                    aria-controls="cover-content-panel"
+                    onClick={() => setCoverToggle({ key: autoCoverKey, open: !coverExpanded })}
+                >
+                    <span>封面</span>
+                    <Icon name="chevron" />
+                </button>
+                <div
+                    className={`collapsible${coverExpanded ? " is-open" : ""}`}
+                    id="cover-content-panel"
+                    aria-hidden={!coverExpanded}
+                    inert={!coverExpanded || undefined}
+                >
+                    <div className="collapsible-inner">
+                        <div className="cover-content">
+                            <label className="field cover-upload">
+                                <span className="cover-upload-prompt"><Icon name="image" /><strong>{cover ? "更换图片" : "选择图片"}</strong><small>JPG / PNG，10 MB 内</small></span>
+                                <input
+                                    type="file"
+                                    accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                                    aria-label="封面图片"
+                                    disabled={converting || coverLoading}
+                                    onChange={onCoverChange}
+                                />
+                            </label>
+                            {coverLoading && <p role="status">读取中</p>}
+                            {coverError && <p className="cover-error" role="alert">{coverError}</p>}
+                            {cover && (
+                                <div className="cover-preview">
+                                    <img src={cover.previewUrl} alt="封面预览" />
+                                    <p>{cover.name}</p>
+                                    <button type="button" className="download-button" disabled={converting || coverLoading} onClick={onRemoveCover}>移除</button>
+                                </div>
+                            )}
                         </div>
-                    )}
+                    </div>
                 </div>
-            </details>
+            </div>
 
             <div className="form-actions">
                 <button
@@ -128,14 +180,21 @@ function BookForm({
                 </button>
 
                 <button
-                    className="download-button"
+                    className={`download-button${downloaded ? " is-downloaded" : ""}`}
                     type="button"
                     disabled={converting || !canDownload}
                     onClick={onDownload}
                 >
-                    <Icon name="download" /> 下载
+                    <Icon name={downloaded ? "check" : "download"} className={downloaded ? "icon-check-draw" : undefined} />
+                    <span>{downloaded ? "已保存 EPUB" : "下载"}</span>
                 </button>
-                <p className={`status status--${statusTone}`} role={statusTone === "error" ? "alert" : "status"}>{status}</p>
+                <p
+                    key={status ? `${statusTone}-${status}` : "empty"}
+                    className={`status status--${statusTone}${status ? " is-updating" : ""}`}
+                    role={statusTone === "error" ? "alert" : "status"}
+                >
+                    {status}
+                </p>
             </div>
         </form>
     );
