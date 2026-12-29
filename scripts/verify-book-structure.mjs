@@ -319,4 +319,73 @@ assert.match(edgeChapter2, /<h2 class="head"><span>第二章<\/span><br\/>归途
 assert.ok(!edgeChapter2.includes("\u0000"));
 assert.ok(!edgeOpf.includes("\f"));
 
+// 第一层低误伤标题变体：网文前缀、章号空格、常见分隔符、对称装饰符、英文轻小说卷/章，以及误切防护。
+const variantSections = parseBookSections(`Part 1: Awakening
+=== Vol.1 风起 ===
+Prologue: Rain
+开篇内容。
+***
+正文 第一章、初见
+第一段正文。
+1. 任务列表不应被误切
+一、条件列表也不应被误切
+「第一章写得不错」
+VIP卷 第 2 章 - 归途
+第二段正文。
+=== 第3章.落幕 ===
+Interlude 1
+插曲正文。
+Epilogue
+尾声正文。`);
+
+assert.deepEqual(
+    variantSections.map((section) => [section.type, section.title]),
+    [
+        ["part", "Part 1: Awakening"],
+        ["volume", "=== Vol.1 风起 ==="],
+        ["chapter", "Prologue: Rain"],
+        ["chapter", "正文 第一章、初见"],
+        ["chapter", "VIP卷 第 2 章 - 归途"],
+        ["chapter", "=== 第3章.落幕 ==="],
+        ["chapter", "Interlude 1"],
+        ["chapter", "Epilogue"],
+    ],
+);
+assert.equal(variantSections[1].partTitle, "Part 1: Awakening");
+assert.equal(variantSections[2].volumeTitle, "=== Vol.1 风起 ===");
+assert.deepEqual(variantSections[2].paragraphs, ["开篇内容。", "***"]);
+assert.deepEqual(variantSections[3].paragraphs, [
+    "第一段正文。",
+    "1. 任务列表不应被误切",
+    "一、条件列表也不应被误切",
+    "「第一章写得不错」",
+]);
+
+const variantEpub = await createEpub({
+    title: "变体标题测试",
+    author: "测试作者",
+    sections: variantSections,
+});
+const variantZip = await JSZip.loadAsync(await variantEpub.blob.arrayBuffer());
+assert.match(
+    await variantZip.file("OEBPS/section-1.xhtml").async("string"),
+    /<h1 class="part-title"><span class="part-number">Part 1<\/span><br\/><span class="part-name">Awakening<\/span><\/h1>/,
+);
+assert.match(
+    await variantZip.file("OEBPS/section-2.xhtml").async("string"),
+    /<h1 class="volume-title"><span class="volume-number">Vol\.1<\/span><br\/><span class="volume-name">风起<\/span><\/h1>/,
+);
+assert.match(
+    await variantZip.file("OEBPS/section-4.xhtml").async("string"),
+    /<h2 class="head"><span>第一章<\/span><br\/>初见<\/h2>/,
+);
+assert.match(
+    await variantZip.file("OEBPS/section-5.xhtml").async("string"),
+    /<h2 class="head"><span>第 2 章<\/span><br\/>归途<\/h2>/,
+);
+assert.match(
+    await variantZip.file("OEBPS/section-6.xhtml").async("string"),
+    /<h2 class="head"><span>第3章<\/span><br\/>落幕<\/h2>/,
+);
+
 console.log("简介、卷、章解析与 EPUB 结构验证通过");

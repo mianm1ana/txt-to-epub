@@ -1,5 +1,13 @@
 import { normalizeSections } from './hierarchy.js';
-import { SPECIAL_CHAPTER_CORE } from './headings.js';
+import {
+    CHAPTER_CORE,
+    CHAPTER_PREFIX,
+    CHINESE_NUMBER,
+    HEADING_SEPARATOR,
+    VOLUME_CORE,
+    unwrapFramedHeading,
+    unwrapHeadingDecorations,
+} from './headings.js';
 
 export async function decodeTxtFile(file, encoding) {
     return decodeTxt(await file.arrayBuffer(), encoding);
@@ -53,26 +61,23 @@ function isScrapedJunkLine(line) {
  * @property {string[]} paragraphs
  */
 
-const CHINESE_NUMBER = "一二三四五六七八九十百千万零〇两0-9";
-const VOLUME_CORE = `第[${CHINESE_NUMBER}]+[卷部]`;
-const EXTRA_CHAPTER_CORE = `(?:番外(?:篇[${CHINESE_NUMBER}]*|[${CHINESE_NUMBER}]+)?|完本感言|完结感言)`;
-const CHAPTER_CORE = `(?:第[${CHINESE_NUMBER}]+[章节回篇]|Chapter\\s+\\d+|${SPECIAL_CHAPTER_CORE}|${EXTRA_CHAPTER_CORE})`;
 const MAXIMUM_HEADING_LENGTH = 80;
-const PART_HEADING_PATTERN = new RegExp(`^[【\\[［《]?\\s*第[${CHINESE_NUMBER}]+部`);
+const PART_HEADING_PATTERN = new RegExp(`^(?:第\\s*[${CHINESE_NUMBER}]+\\s*部|Part\\s+\\d+)`, "i");
 
-function createHeadingPatterns(core) {
+function createHeadingPatterns(core, prefix = "") {
+    const optionalPrefix = prefix ? `(?:${prefix})?` : "";
     return {
         // 带括号的标题格式很明确，不要求前后必须有空行。
-        decorated: new RegExp(`^[【\\[［《]\\s*${core}[^】\\]］》]*[】\\]］》]$`, "i"),
-        exact: new RegExp(`^${core}$`, "i"),
-        colon: new RegExp(`^${core}[：:]\\s*\\S.*$`, "i"),
-        spaced: new RegExp(`^${core}\\s+\\S.*$`, "i"),
+        decorated: new RegExp(`^[【\\[［《]\\s*${optionalPrefix}${core}[^】\\]］》]*[】\\]］》]$`, "i"),
+        exact: new RegExp(`^${optionalPrefix}${core}$`, "i"),
+        separated: new RegExp(`^${optionalPrefix}${core}\\s*${HEADING_SEPARATOR}\\s*\\S.*$`, "i"),
+        spaced: new RegExp(`^${optionalPrefix}${core}\\s+\\S.*$`, "i"),
     };
 }
 
 const HEADING_PATTERNS = {
     volume: createHeadingPatterns(VOLUME_CORE),
-    chapter: createHeadingPatterns(CHAPTER_CORE),
+    chapter: createHeadingPatterns(CHAPTER_CORE, CHAPTER_PREFIX),
 };
 
 function isLikelyHeading(line, type, standalone = false) {
@@ -86,14 +91,19 @@ function isLikelyHeading(line, type, standalone = false) {
         return true;
     }
 
+    const candidate = unwrapFramedHeading(line) ?? line;
+    if (!candidate) {
+        return false;
+    }
+
     // 普通正文句子常带句号或分号，不应被当作标题。
     // 例外：顶格、前后都是空行的标题允许以单个句号结尾（如“第七十章 欲望的局限，原罪的诅咒。”）。
-    const checked = standalone ? line.replace(/。$/, "") : line;
+    const checked = standalone ? candidate.replace(/。$/, "") : candidate;
     if (/[。；;]/.test(checked)) {
         return false;
     }
 
-    if (patterns.exact.test(checked) || patterns.colon.test(checked)) {
+    if (patterns.exact.test(checked) || patterns.separated.test(checked)) {
         return true;
     }
 
@@ -227,7 +237,7 @@ export function parseBookSections(text) {
         }
 
         if (isVolumeHeading) {
-            const type = PART_HEADING_PATTERN.test(line) ? "part" : "volume";
+            const type = PART_HEADING_PATTERN.test(unwrapHeadingDecorations(line)) ? "part" : "volume";
             addIntroIfNeeded();
 
             // 部分 TXT 会把同一个标题连续保存两次。此时保留第一条，
