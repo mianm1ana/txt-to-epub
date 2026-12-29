@@ -1,4 +1,19 @@
-import { SPECIAL_CHAPTER_CORE } from './headings.js';
+import {
+    CHAPTER_CORE,
+    CHAPTER_PREFIX,
+    HEADING_SEPARATOR,
+    VOLUME_CORE,
+    unwrapHeadingDecorations,
+} from './headings.js';
+
+const VOLUME_TITLE_PATTERN = new RegExp(
+    `^(${VOLUME_CORE})(?:(?:\\s*${HEADING_SEPARATOR}\\s*|\\s+)(.*)|(?<![A-Za-z])(.*))$`,
+    "i",
+);
+const CHAPTER_TITLE_PATTERN = new RegExp(
+    `^(?:${CHAPTER_PREFIX})?(${CHAPTER_CORE})(?:(?:\\s*${HEADING_SEPARATOR}\\s*|\\s+)(.*)|(?<![A-Za-z])(.*))$`,
+    "i",
+);
 
 /**
  * 把文本里的特殊字符转成XML/HTML安全写法
@@ -22,26 +37,22 @@ export function escapeXml(value = "") {
 function createSectionHeading(section) {
     if (section.type === "volume" || section.type === "part") {
         const prefix = section.type;
-        const title = section.title.replace(/^[【[［《]\s*(.*?)\s*[】\]］》]$/, "$1");
-        const match = title.match(/^(第[一二三四五六七八九十百千万零〇两0-9]+[卷部])(?:[：:]\s*|\s+)?(.*)$/);
+        const title = unwrapHeadingDecorations(section.title);
+        const match = title.match(VOLUME_TITLE_PATTERN);
         if (match) {
-            const subtitle = match[2].trim();
+            const subtitle = (match[2] ?? match[3] ?? "").trim();
             return `<h1 class="${prefix}-title"><span class="${prefix}-number">${escapeXml(match[1])}</span>${subtitle ? `<br/><span class="${prefix}-name">${escapeXml(subtitle)}</span>` : ""}</h1>`;
         }
         return `<h1 class="${prefix}-title">${escapeXml(section.title)}</h1>`;
     }
 
     if (section.type === "chapter") {
-        const title = section.title.replace(/^[【[［《]\s*(.*?)\s*[】\]］》]$/, "$1");
-        const chapterTitlePattern = /^(第[一二三四五六七八九十百千万零〇两0-9]+[章节回篇]|Chapter\s+\d+)(?:[：:]\s*|\s+)?(.*)$/i;
-        const specialChapterTitlePattern = new RegExp(`^(${SPECIAL_CHAPTER_CORE}|番外(?:篇[一二三四五六七八九十百千万零〇两0-9]*|[一二三四五六七八九十百千万零〇两0-9]+)?|完本感言|完结感言)(?:[：:]\\s*|\\s+)?(.*)$`, "i");
-        const match =
-            title.match(chapterTitlePattern) ||
-            title.match(specialChapterTitlePattern);
+        const title = unwrapHeadingDecorations(section.title);
+        const match = title.match(CHAPTER_TITLE_PATTERN);
 
         if (match) {
             const chapterNumber = escapeXml(match[1]);
-            const subtitle = escapeXml(match[2].trim());
+            const subtitle = escapeXml((match[2] ?? match[3] ?? "").trim());
             const subtitleHtml = subtitle ? `<br/>${subtitle}` : "";
 
             return `<h2 class="head"><span>${chapterNumber}</span>${subtitleHtml}</h2>`;
