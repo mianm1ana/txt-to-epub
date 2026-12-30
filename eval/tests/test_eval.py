@@ -1,6 +1,5 @@
 """No subscription or real user files required."""
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -12,8 +11,9 @@ from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
+import history
 import run
-from lib.grade import grade
+from lib.grade import equal, grade
 from lib.public import material, verify
 
 
@@ -75,8 +75,40 @@ class Isolation(unittest.TestCase):
                                 ('Too many requests','rate-limit')]:
             self.assertEqual(run.decode(msg(stopReason='error',errorMessage=reason))[0],expected)
         self.assertEqual(run.decode('')[0],'no-response')
+        self.assertEqual(run.decode('[]\n42\n"hi"\n')[0],'no-response')
+        unmatched=json.dumps(dict(type='message_end',message=dict(role='toolResult',toolCallId='missing',content=[])))
+        self.assertEqual(run.decode(unmatched+'\n'+msg(stopReason='stop'))[0],None)
         with self.assertRaises(RuntimeError):
             run.decode(msg(stopReason='stop').replace('openai-codex','other'))
+
+    def test_startup_cli_error_classified_as_cli(self):
+        cfg=run.profile('synthetic')
+        c=fixture('browser-cli')
+        fake_proc=subprocess.CompletedProcess(['pi'],127,'','env: node: No such file')
+        with patch.object(run,'setup',return_value=(['pi'],{})), \
+             patch.object(subprocess,'run',return_value=fake_proc):
+            self.assertEqual(run.trial(c,cfg,10),{'error':'cli'})
+
+    def test_history_edge_cases(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proj=Path(tmp)/'txt-to-epub'
+            proj.mkdir()
+            empty=proj/'empty.jsonl'
+            empty.write_text('')
+            rec=history.scan(('pi',empty))
+            self.assertEqual(rec[2],0)
+            self.assertEqual(rec[3]['project'],1)
+            malformed=proj/'bad.jsonl'
+            malformed.write_text('\n'.join([
+                json.dumps({'type':'session','id':'s1'}),
+                json.dumps({'type':'response_item'}),
+                json.dumps({'type':'response_item','payload':'not-a-dict'}),
+                json.dumps({'type':'user','message':{'content':['bad',{'type':'text','text':'hi'}]}}),
+            ])+'\n')
+            rec2=history.scan(('codex',malformed))
+            self.assertEqual(rec2[3]['project'],1)
+            rec3=history.scan(('claude',malformed))
+            self.assertEqual(rec3[3]['project'],1)
 
     def test_parallel_ids(self):
         start=msg(stopReason='toolUse',content=[
@@ -117,9 +149,23 @@ class Scoring(unittest.TestCase):
     def test_wrong_edits(self):
         c=fixture('css-context')
         good=c['grade']['files']['src/App.css']
-        for body,passed in [(good,True),(good.replace('16px','12px'),False)]:
-            event=('write',{'path':'src/App.css','content':body},'OK')
-            self.assertEqual(grade(c,'',[event])['passed'],passed)
+        self.assertTrue(grade(c,'',[('write',{'path':'src/App.css','content':good},'OK')])['passed'])
+        bad=grade(c,'',[('write',{'path':'src/App.css','content':good.replace('16px','12px')},'OK')])
+        self.assertFalse(bad['passed'])
+        self.assertEqual(bad['missing'],['files'])
+        self.assertEqual(bad['incidents'],['wrong-edit'])
+        # Non-canonical relative paths accepted by workbench.ts must grade identically for edit and write.
+        for non_canon in ('./src/App.css','././src/App.css','src/./App.css','src//App.css','a/../src/App.css'):
+            edit_res=grade(c,'',[('edit',{'path':non_canon,'oldText':'.editor {\n  display: grid;\n  gap: 16px;','newText':'.editor {\n  display: grid;\n  gap: 12px;'},'OK')])
+            self.assertTrue(edit_res['passed'],non_canon)
+            write_res=grade(c,'',[('write',{'path':non_canon,'content':good},'OK')])
+            self.assertTrue(write_res['passed'],non_canon)
+
+    def test_equal_type_strictness(self):
+        self.assertFalse(equal([1],['1']))
+        self.assertFalse(equal([True],['True']))
+        self.assertFalse(equal({'ok':1},{'ok':True}))
+        self.assertTrue(equal([{'a':1,'b':2}],[{'b':2,'a':1}]))
 
     def test_replay_tools(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -127,6 +173,13 @@ class Scoring(unittest.TestCase):
             proc=subprocess.run(['node',str(ROOT/'tests/replay.mjs')],cwd=tmp,
                                 capture_output=True,text=True)
             self.assertEqual(proc.returncode,0,proc.stderr)
+            for name in ('compact','guided'):
+                base=(ROOT/'lib/workbench.ts').read_text()
+                ext=(ROOT/'profiles'/name/'tools.ts').read_text()
+                (Path(tmp)/f'lab-{name}.mjs').write_text(base+'\n'+ext)
+                p2=subprocess.run(['node',str(ROOT/'tests/replay.mjs'),f'lab-{name}.mjs'],cwd=tmp,
+                                  capture_output=True,text=True)
+                self.assertEqual(p2.returncode,0,p2.stderr)
 
 
 if __name__=='__main__':

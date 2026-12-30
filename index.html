@@ -23,7 +23,6 @@
         var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         var resolved = pref === 'system' ? (dark ? 'dark' : 'light') : pref;
         var root = document.documentElement;
-        root.dataset.themePreference = pref;
         root.dataset.theme = resolved;
         root.style.colorScheme = resolved;
       })();

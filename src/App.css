@@ -49,8 +49,6 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: var(--n10);
-  text-decoration: none;
 }
 
 .brand-mascot {
@@ -81,9 +79,6 @@
 }
 
 .local-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
   color: var(--n7);
   font-size: 12px;
 }
@@ -203,7 +198,6 @@
 }
 
 .workflow-steps li {
-  position: relative;
   display: flex;
   align-items: baseline;
   gap: 10px;
@@ -221,7 +215,6 @@
 }
 
 .workflow-steps li > span {
-  color: inherit;
   font-family: var(--mono);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -229,13 +222,7 @@
   transition: color var(--dur-base) var(--ease);
 }
 
-.workflow-steps li div {
-  min-width: 0;
-}
-
 .workflow-steps b {
-  color: inherit;
-  font-family: var(--sans);
   font-size: 13px;
   font-weight: 400;
   transition: color var(--dur-base) var(--ease);
@@ -262,7 +249,6 @@
   border-radius: 1px;
   background: var(--accent);
   pointer-events: none;
-  transform-origin: left center;
   will-change: transform, width;
 }
 
@@ -299,7 +285,8 @@
   align-content: start;
   gap: 22px;
   max-height: calc(100dvh - 40px);
-  padding: 0 40px 0 0;
+  margin-left: -4px;
+  padding: 0 40px 0 4px;
   overflow-y: auto;
   scrollbar-gutter: stable;
   border-right: 0.5px solid var(--line);
@@ -395,6 +382,16 @@
   cursor: pointer;
 }
 
+.upload-field input[type="file"]:disabled,
+.cover-upload input[type="file"]:disabled {
+  cursor: not-allowed;
+}
+
+.upload-field:has(input:disabled) .upload-prompt,
+.cover-upload:has(input:disabled) .cover-upload-prompt {
+  opacity: .6;
+}
+
 .upload-field:focus-within .upload-prompt,
 .cover-upload:focus-within .cover-upload-prompt {
   outline: 2px solid var(--accent);
@@ -423,14 +420,14 @@
   background: var(--paper);
 }
 
-.upload-field:hover .upload-prompt,
+.upload-field:has(input:not(:disabled)):hover .upload-prompt,
 .upload-field.is-dragover .upload-prompt,
-.cover-upload:hover .cover-upload-prompt {
+.cover-upload:has(input:not(:disabled)):hover .cover-upload-prompt {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 5%, var(--n1));
 }
 
-.upload-field:active .upload-prompt {
+.upload-field:has(input:not(:disabled)):active .upload-prompt {
   transform: scale(0.99);
 }
 
@@ -444,7 +441,7 @@
   transition: transform var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
 }
 
-.upload-field:hover .upload-prompt .icon,
+.upload-field:has(input:not(:disabled)):hover .upload-prompt .icon,
 .upload-field.is-dragover .upload-prompt .icon {
   color: var(--accent);
   transform: translateY(-2px);
@@ -501,8 +498,6 @@
 }
 
 .cover-summary .icon {
-  display: inline-block;
-  margin-left: 6px;
   color: var(--n6);
   transition: transform var(--dur-base) var(--ease);
 }
@@ -533,7 +528,8 @@
 .cover-content {
   display: grid;
   gap: 12px;
-  margin-top: 13px;
+  margin-top: 9px;
+  padding: 4px;
 }
 
 .cover-upload-prompt {
@@ -545,7 +541,6 @@
   border: 1px dashed var(--n5);
   border-radius: var(--radius-control);
   background: var(--n1);
-  color: var(--n7);
   transition: border-color .2s var(--ease), background .2s var(--ease);
 }
 
@@ -720,7 +715,6 @@
   color: var(--n6);
 }
 
-.convert-button:disabled .icon,
 .download-button:disabled .icon {
   color: var(--n6);
 }
@@ -734,10 +728,13 @@
 }
 
 .status:empty {
-  display: none;
+  margin-top: -9px;
+  height: 0;
+  overflow: hidden;
 }
 
-.status.is-updating {
+.status .is-updating {
+  display: block;
   animation: yohaku-fade var(--dur-micro) var(--ease) both;
 }
 
@@ -833,7 +830,8 @@
 }
 
 .preset-rules {
-  margin: 14px 0 0;
+  margin: 10px 0 0;
+  padding: 4px 4px 6px;
   color: var(--n7);
   font-size: 12.5px;
   line-height: 1.75;
@@ -889,7 +887,6 @@
 
 /* Chapter Workspace */
 .chapter-workspace {
-  --chapter-tools-height: auto;
   height: clamp(620px, 76vh, 840px);
   display: grid;
   grid-template-columns: 224px minmax(0, 1fr);
@@ -944,7 +941,6 @@
 
 .contents-empty {
   padding: 24px 0;
-  color: var(--n6);
 }
 
 .contents-empty p {
@@ -1093,7 +1089,6 @@
 }
 
 .chapter-preview {
-  height: auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -1248,6 +1243,7 @@
     position: static;
     max-height: none;
     overflow: visible;
+    margin-left: 0;
     padding: 0 0 32px;
     border-right: 0;
     border-bottom: 0.5px solid var(--n4);
@@ -1295,10 +1291,6 @@
     padding: 12px 10px;
   }
 
-  .workflow-steps li:first-child {
-    padding-left: 0;
-  }
-
   .workflow-steps b {
     font-size: 12px;
   }
@@ -1317,7 +1309,6 @@
 
   .chapter-workspace {
     height: auto;
-    min-height: 0;
     grid-template-columns: 1fr;
     gap: 24px;
   }

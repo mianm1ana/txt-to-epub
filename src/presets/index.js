@@ -6,14 +6,13 @@ import { clearJadePreset } from "./clear-jade.js";
 import { longNightPreset } from "./long-night.js";
 import { flowerLetterPreset } from "./flower-letter.js";
 
-const builtins = [
+export const PRESETS = [
     classicPreset,
     ripplePreset,
     clearJadePreset,
     longNightPreset,
     flowerLetterPreset,
 ];
-export const PRESETS = [...builtins];
 export const DEFAULT_PRESET_ID = classicPreset.id;
 
 export function getPreset(id = DEFAULT_PRESET_ID) {
@@ -25,7 +24,7 @@ export function getPreset(id = DEFAULT_PRESET_ID) {
 // 仅给内置纯解析器产出的原始数组标记来源。纠错、合并生成新数组，不继承标记。
 const sources = new WeakMap();
 export function sharesNovelFormat(preset) {
-    return builtins.includes(preset) && preset.parse === parseBookSections && preset.renderSection === createSectionXhtml;
+    return preset.parse === parseBookSections && preset.renderSection === createSectionXhtml;
 }
 
 export async function parseTxtFile(file, encoding, preset) {
@@ -46,8 +45,9 @@ export function getNovelSource(sections, presetId) {
 // 与导出使用同一 XHTML 和样式，仅将外部样式表内联用于独立预览。
 export function createPreviewDocument(section, presetId) {
     const preset = getPreset(presetId);
+    const safeCss = preset.css.replace(/<\/style/gi, '<\\/style');
     return preset.renderSection(section, 0).replace(
-        '<link rel="stylesheet" type="text/css" href="style.css"/>',
-        () => `<style>${preset.css}</style>`,
+        /<link\s+[^>]*href=["']style\.css["'][^>]*\/?>/i,
+        () => `<style>${safeCss}</style>`,
     );
 }

@@ -54,10 +54,7 @@ def stats(xs):
             'other':sum(not x['passed'] and not x['incidents'] for x in xs),
             'skill':sum(x.get('skillReads',0)>0 for x in xs),
             'calls':sum(len(x['trace']) for x in xs),
-            'p50':round(statistics.median(x['seconds'] for x in xs),1),
-            'input':sum(x['usage']['input'] for x in xs),
-            'cacheRead':sum(x['usage']['cacheRead'] for x in xs),
-            'output':sum(x['usage']['output'] for x in xs)}
+            'p50':round(statistics.median(x['seconds'] for x in xs),1)}
 
 
 def table(header,body):

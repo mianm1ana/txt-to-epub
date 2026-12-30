@@ -24,7 +24,6 @@ export async function readCover(file) {
     const image = new Image();
     image.src = previewUrl;
     await image.decode();
-    if (!image.naturalWidth || !image.naturalHeight) throw new Error("无效图片");
     return { name: file.name, data, previewUrl };
   } catch {
     URL.revokeObjectURL(previewUrl);

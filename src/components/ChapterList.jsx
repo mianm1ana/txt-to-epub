@@ -1,46 +1,22 @@
-import { memo, useLayoutEffect, useRef } from 'react';
+import { memo, useRef } from 'react';
 import { buildHierarchy } from '../utils/hierarchy.js';
+import { useSlidingIndicator } from '../hooks/useSlidingIndicator.js';
 
 function ChapterList({ sections, selectedIndex, onSelect }) {
     const itemsRef = useRef(null);
     const indicatorRef = useRef(null);
 
-    useLayoutEffect(() => {
-        const container = itemsRef.current;
-        const indicator = indicatorRef.current;
-        if (!container || !indicator) return;
-
-        let rafId = 0;
-
-        function positionIndicator() {
-            const activeBtn = container.querySelector('.chapter-button.active');
-            if (!activeBtn) {
-                indicator.style.opacity = '0';
-                delete indicator.dataset.ready;
-                return;
-            }
-            indicator.style.transform = `translateY(${activeBtn.offsetTop}px)`;
-            indicator.style.height = `${activeBtn.offsetHeight}px`;
-            indicator.style.opacity = '1';
-            if (!indicator.dataset.ready) {
-                rafId = requestAnimationFrame(() => {
-                    indicator.dataset.ready = 'true';
-                });
-            }
+    useSlidingIndicator(itemsRef, indicatorRef, (container, indicator) => {
+        const activeBtn = container.querySelector('.chapter-button.active');
+        if (!activeBtn) {
+            indicator.style.opacity = '0';
+            delete indicator.dataset.ready;
+            return false;
         }
-
-        positionIndicator();
-
-        const observer = typeof ResizeObserver !== 'undefined'
-            ? new ResizeObserver(positionIndicator)
-            : null;
-        observer?.observe(container);
-
-        return () => {
-            if (rafId) cancelAnimationFrame(rafId);
-            observer?.disconnect();
-        };
-    }, [sections, selectedIndex]);
+        indicator.style.transform = `translateY(${activeBtn.offsetTop}px)`;
+        indicator.style.height = `${activeBtn.offsetHeight}px`;
+        indicator.style.opacity = '1';
+    }, sections, selectedIndex);
 
     return (
         <aside className="chapter-list" aria-label="目录">

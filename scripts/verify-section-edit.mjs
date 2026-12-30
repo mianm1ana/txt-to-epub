@@ -1,22 +1,30 @@
 import assert from 'node:assert/strict';
 import JSZip from 'jszip';
+import { buildHierarchy } from '../src/utils/hierarchy.js';
 import { editSection, mergeWithPrevious } from '../src/utils/section-edit.js';
 import { createEpub } from '../src/utils/epub.js';
+
+function volumeTitle(sections, index) {
+  const entries = buildHierarchy(sections);
+  const parent = entries[index].parentIndex;
+  return parent !== null && entries[parent].section.type === 'volume' ? entries[parent].section.title : '';
+}
+
 const original = [
-  { type: 'volume', title: '第一卷', paragraphs: [], volumeTitle: '' },
-  { type: 'chapter', title: '第一章', paragraphs: ['甲'], volumeTitle: '第一卷' },
-  { type: 'chapter', title: '误拆标题', paragraphs: ['乙'], volumeTitle: '第一卷' },
-  { type: 'volume', title: '第二卷', paragraphs: [], volumeTitle: '' },
-  { type: 'chapter', title: '第二章', paragraphs: ['丙'], volumeTitle: '第二卷' },
+  { type: 'volume', title: '第一卷', paragraphs: [] },
+  { type: 'chapter', title: '第一章', paragraphs: ['甲'] },
+  { type: 'chapter', title: '误拆标题', paragraphs: ['乙'] },
+  { type: 'volume', title: '第二卷', paragraphs: [] },
+  { type: 'chapter', title: '第二章', paragraphs: ['丙'] },
 ];
 const snapshot = JSON.stringify(original);
 const renamed = editSection(original, 0, { title: '新卷<&', type: 'volume' });
-assert.equal(renamed[1].volumeTitle, '新卷<&');
-assert.equal(renamed[4].volumeTitle, '第二卷');
+assert.equal(volumeTitle(renamed, 1), '新卷<&');
+assert.equal(volumeTitle(renamed, 4), '第二卷');
 const revised = editSection(renamed, 0, { title: '再改卷名', type: 'volume' });
-assert.notEqual(revised[1], renamed[1]);
-assert.equal(revised[1].volumeTitle, '再改卷名');
-assert.equal(renamed[1].volumeTitle, '新卷<&');
+assert.equal(revised[1], renamed[1]);
+assert.equal(volumeTitle(revised, 1), '再改卷名');
+assert.equal(volumeTitle(renamed, 1), '新卷<&');
 assert.equal(revised[4], renamed[4]);
 const merged = mergeWithPrevious(renamed, 2);
 assert.equal(merged[3], renamed[4]);
@@ -25,12 +33,12 @@ assert.deepEqual(merged[1].paragraphs, ['甲', '误拆标题', '乙']);
 assert.equal(merged.length, 4);
 assert.equal(JSON.stringify(original), snapshot);
 const intro = editSection(original, 0, { title: '简介', type: 'intro' });
-assert.equal(intro[1].volumeTitle, '');
+assert.equal(volumeTitle(intro, 1), '');
 const promoted = editSection(original, 1, { title: '新卷', type: 'volume' });
-assert.equal(promoted[2].volumeTitle, '新卷');
+assert.equal(volumeTitle(promoted, 2), '新卷');
 const demoted = editSection(original, 3, { title: '普通章', type: 'chapter' });
-assert.equal(demoted[4].volumeTitle, '第一卷');
-assert.equal(mergeWithPrevious(original, 3)[3].volumeTitle, '第一卷');
+assert.equal(volumeTitle(demoted, 4), '第一卷');
+assert.equal(volumeTitle(mergeWithPrevious(original, 3), 3), '第一卷');
 assert.throws(() => mergeWithPrevious(original, 0), /第一项不能向前合并/);
 assert.throws(() => editSection(original, 1, { title: ' ', type: 'chapter' }), /标题不能为空/);
 assert.throws(() => editSection(original, 1, { title: '标题', type: 'bad' }), /无效的内容类型/);

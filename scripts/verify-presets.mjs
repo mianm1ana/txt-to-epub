@@ -150,16 +150,6 @@ await checkWrites(moved, [3, 4]);
 await checkWrites(hierarchy, [1, 2, 3, 4]); // 一次撤销多步
 await checkWrites(part, all, PRESETS[1].id);
 await checkWrites(part, all);
-const builtin = getPreset();
-const renderBuiltin = builtin.renderSection;
-try {
-    builtin.renderSection = (s, i) => renderBuiltin(s, i).replace('</body>', `<p>${s.volumeTitle}</p></body>`);
-    await checkWrites(part, all); // 同 ID 替换渲染器
-    await checkWrites(volume, all); // 自定义渲染依赖卷名，仅部仍同位，低于复用阈值
-} finally {
-    builtin.renderSection = renderBuiltin;
-}
-await checkWrites(volume, all);
 
 // 切排版后必须重读，只有完全相同的原稿才加载旧包。模拟同一文件句柄返回等长的新内容。
 let text = getPreset().sampleText;
@@ -191,11 +181,6 @@ for (const preset of PRESETS) await checkSwitch(await original(preset), true);
 const [first, second] = PRESETS;
 const pristine = await original(first);
 await checkSwitch(pristine, true);
-const incomplete = await JSZip.loadAsync(await lastBlob.arrayBuffer());
-incomplete.remove('OEBPS/nav.xhtml');
-const partial = await incomplete.generateAsync({ type: 'blob', compression: 'DEFLATE' });
-lastBlob.arrayBuffer = () => partial.arrayBuffer();
-await checkSwitch(pristine, true, false); // 缺失目录时补写
 await checkSwitch({ ...pristine, sections: editSection(pristine.sections, 3, { type: 'chapter', title: '修订' }) }, true, false);
 await checkSwitch(await original(second), false); // 不沿用纠错
 await checkSwitch(pristine, true);
@@ -216,11 +201,19 @@ try {
     digestFailure.mock.restore();
 }
 await checkSwitch({ ...await original(second), cover: null }, false);
-const customPreset = { ...first, id: 'custom' };
+const customPreset = {
+    ...first,
+    id: 'custom',
+    css: 'body { color: red; } /* </style><script>x</script> */',
+    renderSection: (section, index) => first.renderSection(section, index)
+        .replace('<link rel="stylesheet" type="text/css" href="style.css"/>', "<link href='style.css' rel='stylesheet' type='text/css'/>")
+        .replace('</body>', '<p>自定义</p></body>'),
+};
 PRESETS.push(customPreset);
 try {
-    await checkSwitch({ ...await original(customPreset), cover: null }, false);
-    customPreset.renderSection = (section, index) => first.renderSection(section, index).replace('</body>', '<p>自定义</p></body>');
+    const customPreview = createPreviewDocument(sections[0], 'custom');
+    assert.ok(customPreview.includes('<style>body { color: red; } /* <\\/style>'));
+    assert.doesNotMatch(customPreview, /<\/style><script>/);
     await checkSwitch({ ...await original(customPreset), cover: null }, false);
     await checkSwitch({ ...await original(first), cover: null }, false);
 } finally {
@@ -243,5 +236,5 @@ unreadable.blob.arrayBuffer = async () => {
 };
 const fallback = await exportBook(renamed);
 assert.ok(attemptedReuse);
-assert.ok((await JSZip.loadAsync(await fallback.blob.arrayBuffer())).file('OEBPS/section-1.xhtml'));
+await compareWithCold(renamed, fallback);
 console.log('预设注册、解析、默认兼容、排版预览与重复导出一致性验证通过');

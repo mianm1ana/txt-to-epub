@@ -2,7 +2,6 @@
 import argparse
 import concurrent.futures
 import datetime
-import hashlib
 import json
 import os
 import re
@@ -14,6 +13,7 @@ import threading
 import time
 
 from lib.grade import grade
+from lib.public import fingerprint, verify
 
 ROOT = Path(__file__).resolve().parent
 MODEL = 'gpt-6.3-astra'
@@ -26,7 +26,7 @@ def load(path):
 
 
 def digest(value):
-    return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
+    return fingerprint(value)[:16]
 
 
 def profile(name):
@@ -48,11 +48,20 @@ def setup(folder, case, config):
     with open(agent/'auth.json','x', opener=lambda path,flags:os.open(path,flags,0o600)) as f:
         json.dump({PROVIDER:{k:auth[k] for k in ('type','expires','access','accountId') if k in auth}}, f)
     (agent/'settings.json').write_text('{"retry":{"enabled":false}}')
+    pi_bin = shutil.which('pi')
+    if not pi_bin:
+        raise RuntimeError('pi executable not found on PATH')
+    node_bin = shutil.which('node')
+    path_dirs = []
+    for candidate in [str(Path(pi_bin).parent), str(Path(node_bin).parent) if node_bin else '',
+                      '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin']:
+        if candidate and candidate not in path_dirs:
+            path_dirs.append(candidate)
     env = {'HOME':str(folder), 'TMPDIR':str(folder), 'PI_CODING_AGENT_DIR':str(agent),
-           'PATH':'/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin'}
+           'PATH':os.pathsep.join(path_dirs)}
     extension = folder/'workbench.ts'
     shutil.copyfile(ROOT/'lib/workbench.ts',extension)
-    cmd = [shutil.which('pi'),'-p','--mode','json','--provider',PROVIDER,'--model',MODEL,
+    cmd = [pi_bin,'-p','--mode','json','--provider',PROVIDER,'--model',MODEL,
            '--thinking','low','--no-session','--offline','--no-approve','--no-mcp',
            '--no-context-files','--no-builtin-tools','--no-extensions','--no-skills',
            '--no-prompt-templates','--no-themes','-e',str(extension)]
@@ -88,7 +97,7 @@ def decode(output):
             item=json.loads(line)
         except ValueError:
             continue
-        if item.get('type') != 'message_end':
+        if not isinstance(item, dict) or item.get('type') != 'message_end':
             continue
         m=item['message']
         if m['role']=='assistant':
@@ -99,7 +108,10 @@ def decode(output):
                 if part['type']=='toolCall':
                     calls[part['id']]=(part['name'],part['arguments'])
         if m['role']=='toolResult':
-            tool, args = calls.pop(m['toolCallId'])
+            entry = calls.pop(m.get('toolCallId'), None)
+            if entry is None:
+                continue
+            tool, args = entry
             events.append((tool,args,'\n'.join(p.get('text','') for p in m['content'])))
     if not messages:
         return 'no-response', '', [], {}
@@ -126,7 +138,10 @@ def trial(case,config,timeout):
         except subprocess.TimeoutExpired:
             return {'error':'timeout'}
         status,text,events,usage=decode(proc.stdout)
-        if status or proc.returncode or 'Failed to load extension' in proc.stderr:
+        cli_failed = proc.returncode or 'Failed to load extension' in proc.stderr
+        if cli_failed and status in (None, 'no-response'):
+            return {'error':'cli'}
+        if status or cli_failed:
             return {'error':status or 'cli'}
         return {**grade(case,text,events),'usage':usage,'trace':[x[0] for x in events],
                 'skillReads':sum(tool=='read' and a.get('path','').endswith('SKILL.md') and r.startswith('---') for tool,a,r in events),
@@ -158,7 +173,6 @@ def main():
             print(c['id'],c['split'],c['title'])
         return
     config=profile(args.profile)
-    from lib.public import verify
     verify(config,cases)
     version=subprocess.check_output(['pi','--version'],text=True).strip()
     engine=digest([(ROOT/p).read_text() for p in ['run.py','lib/workbench.ts','lib/grade.py','lib/public.py']])
@@ -166,19 +180,26 @@ def main():
     out.mkdir(parents=True,exist_ok=True)
     meta=dict(profile=args.profile,config=digest(config),engine=engine,pi=version,
               provider=PROVIDER,model=MODEL,thinking='low')
+    tasks=[(c,n) for n in range(1,args.repeat+1) for c in cases]
+    for case,rep in tasks:
+        name=case['id']+'-'+str(rep)
+        file=out/(name+'.json')
+        identity=dict(**meta,id=case['id'],case=digest(case),split=case['split'],rep=rep)
+        if file.exists() and any(load(file).get(k)!=v for k,v in identity.items()):
+            raise RuntimeError('Changed input for '+name+'; use a new --batch')
     def execute(task):
         case,rep=task
         name=case['id']+'-'+str(rep)
         file=out/(name+'.json')
         identity=dict(**meta,id=case['id'],case=digest(case),split=case['split'],rep=rep)
-        if file.exists():
-            if any(load(file).get(k)!=v for k,v in identity.items()):
-                raise RuntimeError('Changed input for '+name+'; use a new --batch')
+        if file.exists() or STOP.is_set():
             return
-        if STOP.is_set():
-            return
-        start=time.time()
-        result=trial(case,config,args.timeout)
+        try:
+            start=time.time()
+            result=trial(case,config,args.timeout)
+        except Exception:
+            STOP.set()
+            raise
         rec={**identity,**result,'seconds':round(time.time()-start,2),
              'utc':datetime.datetime.utcnow().isoformat(timespec='seconds')+'Z'}
         if 'error' in rec:
@@ -190,7 +211,7 @@ def main():
         print(name,rec.get('error') or ('PASS' if rec['passed'] else 'FAIL'),
               rec.get('incidents',''),rec.get('missing',''),rec['seconds'],flush=True)
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
-        list(pool.map(execute,[(c,n) for n in range(1,args.repeat+1) for c in cases]))
+        list(pool.map(execute,tasks))
     if STOP.is_set():
         raise SystemExit(2)
 

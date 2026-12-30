@@ -21,7 +21,13 @@ export default function workbench(pi) {
       }
     });
   }
-  const normalize = s => path.posix.normalize(s).replace(/^\.\//, '');
+  const normalize = s => path.posix.normalize(s);
+  const globToRegex = pat => new RegExp('^' + pat
+    .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+    .replace(/\*\*/g, '\0')
+    .replace(/\*/g, '[^/]*')
+    .replace(/\?/g, '[^/]')
+    .replace(/\0/g, '.*') + '$');
   add('ls','List workspace files.',{},[],()=>[...files.keys()]);
   add('read','Read a workspace text file or SKILL.md.',{path:str},['path'],({path:p})=>
     files.get(normalize(p)) ?? skills.get(normalize(p)) ?? 'ENOENT: no such file');
@@ -43,8 +49,20 @@ export default function workbench(pi) {
     let copied=[];
     add('copy_tree','Copy the project into a new working copy using rsync -a semantics. exclude is an array of rsync exclude patterns. Each call replaces the previous copy.',{exclude:{type:'array',items:str}},['exclude'],a=>{
       copied=data.copy.paths.filter(p=>!a.exclude.some(raw=>{
-        const pat=raw.replace(/\/$/,'');
-        return pat.startsWith('/') ? ('/'+p+'/').startsWith(pat+'/') : p.split('/').includes(pat);
+        const pat=raw.replace(/\/+$/,'');
+        if (!pat) return false;
+        const anchored=pat.startsWith('/');
+        const clean=pat.replace(/^\/+/,'');
+        if (anchored) {
+          const re=new RegExp(globToRegex(clean).source.slice(0,-1)+'(?:/.*)?$');
+          return re.test(p);
+        }
+        if (clean.includes('/')) {
+          const re=new RegExp('^(?:.*/)?'+globToRegex(clean).source.slice(1,-1)+'(?:/.*)?$');
+          return re.test(p);
+        }
+        const segRe=globToRegex(clean);
+        return p.split('/').some(seg=>segRe.test(seg));
       }));
       return {copied:copied.length};
     });
@@ -125,9 +143,12 @@ export default function workbench(pi) {
   }
   if (data.grep) {
     add('grep','Recursive fixed-string search. include is a shell word after --include=, as typed in zsh (e.g. a filename). Omitting it searches all files.',{text:str,include:str},['text'],({text,include=''})=>{
-      if (/[*?]/.test(include) && !/^(['"]).*\1$/.test(include) && !include.includes('\\*')) return 'zsh: no matches found: --include='+include;
-      const suffix=include.replace(/['"\\*]/g,'');
-      return Object.entries(data.grep).filter(([p])=>p.endsWith(suffix))
+      const quoted = /^(['"]).*\1$/.test(include);
+      const unescaped = quoted ? '' : include.replace(/\\./g, '');
+      if (/[*?]/.test(unescaped)) return 'zsh: no matches found: --include='+include;
+      const pattern = quoted ? include.slice(1, -1) : include.replace(/\\(.)/g, '$1');
+      const matcher = pattern ? globToRegex(pattern) : null;
+      return Object.entries(data.grep).filter(([p])=>!matcher || matcher.test(path.posix.basename(p)))
         .flatMap(([p,s])=>s.split('\n').filter(line=>line.includes(text)).map(line=>p+':'+line));
     });
   }

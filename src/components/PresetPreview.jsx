@@ -27,7 +27,7 @@ function PresetPreview({ presetId, hasBook, bookRevision = 0 }) {
                 </button>
             </div>
             <div
-                className={`sample-body collapsible${sampleExpanded ? ' is-open' : ''}`}
+                className={`collapsible${sampleExpanded ? ' is-open' : ''}`}
                 id="sample-body"
                 aria-hidden={!sampleExpanded}
                 inert={!sampleExpanded || undefined}
