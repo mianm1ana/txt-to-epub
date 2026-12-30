@@ -4,7 +4,7 @@ export const classicPreset = createNovelPreset({
     id: "classic-novel",
     name: "欲语",
     description: "暗红如旧梦，红妆照故人；有些话等到想说时，只剩下泪先流。",
-    styleRule: "没有标题时保留为一个正文章节；正文首行缩进两字，行距 1.85。",
+    styleRule: "正文首行缩进两字，行距 1.85。",
     sampleText: `旧城的春风年年如期，只有人经不起久别。他带着满身烟尘走过半生烽火，以为终于赶回渡口那场约定，却只赶上她坐在别人的流年里，一身红妆，眉目如初。
 
 第一部 长街旧梦
@@ -21,25 +21,16 @@ export const classicPreset = createNovelPreset({
     css: `/* 欲语：暗朱印签与温润墨色衬线；不设纸色，交由阅读器决定底色。 */
 body {
     max-width: 35em;
-    margin: 0 auto;
     padding: 0 1.2em 2.5em;
     color: #2b2523;
     font-family: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif;
     line-height: 1.85;
-    text-align: justify;
-    text-justify: inter-ideograph;
-    overflow-wrap: break-word;
-    -webkit-line-break: strict;
-    line-break: strict;
 }
 
 /* 段落靠首行缩进区分，段距只留一口气，长篇读来不断。 */
 p {
     margin: 0.5em 0;
     line-height: 1.85;
-    text-indent: 2em;
-    orphans: 2;
-    widows: 2;
 }
 
 h1,
@@ -48,11 +39,6 @@ h2 {
     font-weight: bold;
     line-height: 1.5;
     text-align: center;
-    text-indent: 0;
-    page-break-after: avoid;
-    break-after: avoid;
-    page-break-inside: avoid;
-    break-inside: avoid;
 }
 
 /* 居中标题的字距会在行末多出一格：标题以等量 padding-left 补齐，
@@ -61,7 +47,6 @@ h2 {
 /* 简介为导读页，部首为篇章页，卷首为扉页。 */
 .opening {
     max-width: 32em;
-    margin: 0 auto;
     padding: 0 0 2em;
 }
 
@@ -81,7 +66,6 @@ h1.part-title {
 }
 
 .part-number {
-    display: inline-block;
     margin-bottom: 0.45em;
     color: #8b3a3a;
     font-size: 0.42em;
@@ -105,7 +89,6 @@ h1.volume-title {
 }
 
 .volume-number {
-    display: inline-block;
     margin: 0 0.348em 1em 0;
     padding: 0 0 0.55em 0.3em;
     border-bottom: 1px solid #8b3a3a;
@@ -152,10 +135,6 @@ h2.intro-title {
     font-weight: normal;
 }
 
-.opening--intro p:first-of-type {
-    text-indent: 0;
-}
-
 .opening--intro::after {
     content: "";
     display: block;
@@ -174,7 +153,6 @@ h2.head {
 
 /* 左侧内边距多出一个字距，使印面文字左右等距。 */
 h2.head span {
-    display: inline-block;
     margin: 0 0.156em 0.8em 0;
     padding: 0.2em 0.6em 0.2em 0.8em;
     border-radius: 2px;
@@ -187,7 +165,8 @@ h2.head span {
 }
 
 h2.head span:only-child {
-    margin-bottom: 0;
+    margin: 0 0.125em 0 0;
+    font-size: 0.8em;
 }
 
 /* 目录：只用缩进表示部、卷、章的层级。 */
@@ -199,28 +178,19 @@ nav#toc h1 {
     letter-spacing: 0.3em;
 }
 
-nav#toc ol {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-nav#toc li {
-    margin: 0;
-    line-height: 1.6;
-    text-align: left;
-}
-
 nav#toc li ol {
     margin-bottom: 0.4em;
     padding-left: 1.5em;
 }
 
-nav#toc a {
-    display: block;
-    padding: 0.25em 0;
-    color: inherit;
-    text-decoration: none;
+@media (prefers-color-scheme: dark) {
+    html, body { background-color: #1c1917; color: #e6dfd8; }
+    h1, h2 { color: #f2ece6; }
+    .opening p { color: #b8ada6; }
+    .part-number, .volume-number, .intro-title span { color: #d98a8a; }
+    h1.part-title, .volume-number, h1.volume-title::after, .opening--intro::after { border-color: #c26d6d; }
+    h2.intro-title, nav#toc h1 { border-bottom-color: #6b5652; }
+    h2.head span { background-color: #a64b4b; }
 }
 
 @media (max-width: 480px) {

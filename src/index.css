@@ -5,17 +5,10 @@
   src: local('IowanOldStyle-Roman'), local('Palatino-Roman'), local('Georgia');
   unicode-range: U+0020-007E, U+00A1-00B6, U+00B8-024F, U+2013;
 }
-@font-face {
-  font-family: 'Yohaku Latin';
-  font-style: italic;
-  src: local('IowanOldStyle-Italic'), local('Palatino-Italic'), local('Georgia-Italic');
-  unicode-range: U+0020-007E, U+00A1-00B6, U+00B8-024F, U+2013;
-}
 
 :root {
   --n1: #f9f8f5;
   --n2: #f0efeb;
-  --n3: #e3e1db;
   --n4: #d0cec6;
   --n5: #a8a69f;
   --n6: #787670;
@@ -58,7 +51,6 @@
 :root[data-theme="dark"] {
   --n1: #141414;
   --n2: #242424;
-  --n3: #404040;
   --n4: #5c5c5c;
   --n5: #787878;
   --n6: #a8a8a8;
@@ -75,30 +67,6 @@
   --error: #e09898;
   --success: #9ec09e;
   color-scheme: dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --n1: #141414;
-    --n2: #242424;
-    --n3: #404040;
-    --n4: #5c5c5c;
-    --n5: #787878;
-    --n6: #a8a8a8;
-    --n7: #d0d0d0;
-    --n8: #e3e3e3;
-    --n9: #f0f0f0;
-    --n10: #f8f8f8;
-    --accent: #e095a4;
-    --accent-btn: #e095a4;
-    --accent-hover: #ebb0bc;
-    --accent-ink: #1a1814;
-    --paper: #1a1814;
-    --line: rgba(255, 255, 255, .14);
-    --error: #e09898;
-    --success: #9ec09e;
-    color-scheme: dark;
-  }
 }
 
 * {
@@ -141,15 +109,10 @@ select:disabled {
   cursor: not-allowed;
 }
 
-a {
-  color: inherit;
-}
-
 button,
 input,
 select,
-summary,
-a {
+summary {
   -webkit-tap-highlight-color: transparent;
 }
 

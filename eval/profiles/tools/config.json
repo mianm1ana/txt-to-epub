@@ -1,5 +1,5 @@
 {
-  "system": "../synthetic/../base/system.md",
+  "system": "../base/system.md",
   "agents": "../synthetic/agents.md.txt",
   "claude": "../synthetic/claude.md.txt",
   "project": "../synthetic/project.md",

@@ -189,11 +189,10 @@ function BookForm({
                     <span>{downloaded ? "已保存 EPUB" : "下载"}</span>
                 </button>
                 <p
-                    key={status ? `${statusTone}-${status}` : "empty"}
-                    className={`status status--${statusTone}${status ? " is-updating" : ""}`}
+                    className={`status status--${statusTone}`}
                     role={statusTone === "error" ? "alert" : "status"}
                 >
-                    {status}
+                    {status ? <span key={`${statusTone}-${status}`} className="is-updating">{status}</span> : null}
                 </p>
             </div>
         </form>

@@ -1,46 +1,58 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import JSZip from 'jszip';
-import { decodeTxtFile, parseBookSections } from '../src/utils/text.js';
+import { decodeTxt, parseBookSections } from '../src/utils/text.js';
 import { getPreset } from '../src/presets/index.js';
 import { buildHierarchy } from '../src/utils/hierarchy.js';
 import { editSection, mergeWithPrevious } from '../src/utils/section-edit.js';
 import { createEpub } from '../src/utils/epub.js';
 
+function ancestry(sections, index) {
+    const entries = buildHierarchy(sections);
+    let part = '';
+    let volume = '';
+    for (let cur = entries[index].parentIndex; cur !== null; cur = entries[cur].parentIndex) {
+        const s = entries[cur].section;
+        if (s.type === 'volume') volume = s.title;
+        if (s.type === 'part') part = s.title;
+    }
+    return { part, volume };
+}
+
 const manuscript = new File([
     await readFile(new URL('./fixtures/three-level-book.txt', import.meta.url)),
 ], 'three-level-book.txt');
 const preset = getPreset();
-const sections = preset.parse(await decodeTxtFile(manuscript));
+const sections = preset.parse(decodeTxt(await manuscript.arrayBuffer()));
 const hierarchy = buildHierarchy(sections);
 assert.deepEqual(sections.map(s => s.type), ['intro', 'part', 'volume', 'chapter', 'volume', 'chapter', 'part', 'chapter', 'volume', 'chapter']);
 const parents = [null, null, 1, 2, 1, 4, null, 6, 6, 8];
 assert.deepEqual(hierarchy.map(e => e.parentIndex), parents);
 assert.deepEqual(hierarchy.map(e => e.depth), [0, 0, 1, 2, 1, 2, 0, 1, 1, 2]);
-assert.equal(sections[7].volumeTitle, '');
-assert.equal(sections[9].partTitle, '第二部 归途');
-assert.equal(sections[3].partTitle, '【第一部：山河】');
-assert.equal(sections[2].volumeTitle, '');
+assert.equal(ancestry(sections, 7).volume, '');
+assert.equal(ancestry(sections, 9).part, '第二部 归途');
+assert.equal(ancestry(sections, 3).part, '【第一部：山河】');
+assert.equal(ancestry(sections, 2).volume, '');
 assert.deepEqual(sections[1].paragraphs, ['部的开场说明。']);
 
 const changed = editSection(sections, 6, { type: 'part', title: '新部<&' });
-assert.equal(changed[9].partTitle, '新部<&');
-assert.equal(changed[3].partTitle, sections[1].title);
+assert.equal(ancestry(changed, 9).part, '新部<&');
+assert.equal(ancestry(changed, 3).part, sections[1].title);
 const demoted = editSection(sections, 6, { type: 'volume', title: '新卷' });
-assert.equal(demoted[7].partTitle, sections[1].title);
-assert.equal(demoted[7].volumeTitle, '新卷');
+assert.equal(ancestry(demoted, 7).part, sections[1].title);
+assert.equal(ancestry(demoted, 7).volume, '新卷');
 const reset = editSection(sections, 6, { type: 'intro', title: '补充简介' });
-assert.equal(reset[7].partTitle, '');
-assert.equal(reset[7].volumeTitle, '');
-assert.equal(reset[9].partTitle, '');
+assert.equal(ancestry(reset, 7).part, '');
+assert.equal(ancestry(reset, 7).volume, '');
+assert.equal(ancestry(reset, 9).part, '');
 const promoted = editSection(sections, 4, { type: 'part', title: '新部' });
-assert.equal(promoted[5].partTitle, '新部');
-assert.equal(promoted[5].volumeTitle, '');
+assert.equal(ancestry(promoted, 5).part, '新部');
+assert.equal(ancestry(promoted, 5).volume, '');
 const merged = mergeWithPrevious(sections, 6);
-assert.equal(merged[6].partTitle, sections[1].title);
-assert.equal(merged[6].volumeTitle, '第二卷 风起');
+assert.equal(ancestry(merged, 6).part, sections[1].title);
+assert.equal(ancestry(merged, 6).volume, '第二卷 风起');
 assert.ok(merged[5].paragraphs.includes('第二部 归途'));
-assert.equal(sections[7].partTitle, '第二部 归途');
+assert.equal(ancestry(sections, 7).part, '第二部 归途');
 
 const special = parseBookSections('第一部\n第一部电影是正文。\n第一卷 第一部的故事\n第一章\n正文');
 assert.deepEqual(special.map(s => s.type), ['part', 'volume', 'chapter']);

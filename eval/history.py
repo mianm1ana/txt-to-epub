@@ -61,7 +61,9 @@ def extract(source, row):
     if source in ('codex','archive'):
         if row.get('type')!='response_item':
             return
-        item=row['payload']
+        item=row.get('payload')
+        if not isinstance(item,dict):
+            return
         if item.get('role')=='user':
             yield 'user',text(item.get('content')),item.get('id')
         if item.get('type') in ('custom_tool_call_output','function_call_output'):
@@ -73,17 +75,20 @@ def extract(source, row):
         elif row.get('k')!=['requests']:
             return
         for item in values if isinstance(values,list) else []:
+            if not isinstance(item,dict):
+                continue
             msg=item.get('message',{})
             yield 'user',msg.get('text','') if isinstance(msg,dict) else text(msg),item.get('requestId')
     elif source=='pi':
         item=row.get('message') or {}
-        if row.get('type')=='message' and item.get('role') in ('user','toolResult'):
+        if row.get('type')=='message' and isinstance(item,dict) and item.get('role') in ('user','toolResult'):
             yield ('user' if item['role']=='user' else 'tool'),text(item.get('content')),row.get('id')
     elif row.get('type')=='user' and not row.get('isMeta'):
-        parts=(row.get('message') or {}).get('content')
+        msg=row.get('message')
+        parts=msg.get('content') if isinstance(msg,dict) else None
         if isinstance(parts,list):
             for item in parts:
-                if item.get('type')=='tool_result':
+                if isinstance(item,dict) and item.get('type')=='tool_result':
                     yield 'tool',text(item.get('content')),item.get('tool_use_id')
         yield 'user',text(parts),row.get('uuid')
 
@@ -96,6 +101,7 @@ def scan(pair):
     seen=set()
     events=Counter()
     signals=set()
+    num=0
     try:
         for num,raw in enumerate(lines(path),1):
             try:
@@ -107,10 +113,12 @@ def scan(pair):
                 continue
             if row.get('type') in ('session_meta','session'):
                 meta=row.get('payload') or row
-                sid=meta.get('id',sid)
-                cwd=meta.get('cwd') or ''
-                project='txt-to-epub' in cwd
-                mine=mine or (bool(SELF) and SELF in cwd)
+                if isinstance(meta,dict):
+                    sid=meta.get('id',sid)
+                    cwd=meta.get('cwd') or ''
+                    if cwd:
+                        project='txt-to-epub' in cwd
+                        mine=mine or (bool(SELF) and SELF in cwd)
             if source in ('claude','desktop') and 'subagents' not in path.parts:
                 sid=row.get('sessionId') or row.get('session_id') or sid
             if mine:

@@ -15,8 +15,7 @@ function readStoredPreference() {
     } catch {
         // Ignore storage errors in restricted browsing modes.
     }
-    const initial = document.documentElement.dataset.themePreference;
-    return isValidPreference(initial) ? initial : 'system';
+    return 'system';
 }
 
 function subscribeSystemTheme(onChange) {
@@ -40,7 +39,6 @@ export default function ThemeSwitch() {
 
     useEffect(() => {
         const root = document.documentElement;
-        root.dataset.themePreference = preference;
         root.dataset.theme = theme;
         root.style.colorScheme = theme;
         try {
@@ -52,7 +50,7 @@ export default function ThemeSwitch() {
 
     useEffect(() => {
         const handleStorage = (event) => {
-            if (event.key !== STORAGE_KEY) return;
+            if (event.key !== null && event.key !== STORAGE_KEY) return;
             setPreference(isValidPreference(event.newValue) ? event.newValue : 'system');
         };
         window.addEventListener('storage', handleStorage);

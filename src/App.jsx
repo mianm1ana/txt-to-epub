@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { readCover } from "./utils/cover";
 
 import { createEpubExporter } from "./utils/epub"
-import { parseTxtFile } from "./presets/index.js";
+import { DEFAULT_PRESET_ID, getPreset, parseTxtFile } from "./presets/index.js";
 import { downloadBlob, safeFilename } from "./utils/download"
+import { useSlidingIndicator } from "./hooks/useSlidingIndicator.js";
 
 import ChapterList from "./components/ChapterList"
 import ChapterPreview from './components/ChapterPreview';
@@ -13,12 +14,15 @@ import BookForm from './components/BookForm';
 import './App.css';
 import SectionEditor from './components/SectionEditor';
 import { editSection, mergeWithPrevious } from './utils/section-edit.js';
-import { DEFAULT_PRESET_ID, getPreset } from './presets/index.js';
 import PresetPreview from './components/PresetPreview';
 import ThemeSwitch from './components/ThemeSwitch';
 
+function fileStem(file) {
+  return (file?.name.replace(/\.txt$/i, "") ?? "").trim();
+}
+
 function exportTitle(title, file) {
-  return title.trim() || file?.name.replace(/\.txt$/i, "");
+  return title.trim() || fileStem(file) || "未命名书籍";
 }
 
 function exportAuthor(author) {
@@ -48,6 +52,8 @@ function App() {
   const workflowRef = useRef(null);
   const workflowIndicatorRef = useRef(null);
   const downloadTimerRef = useRef(null);
+  const titleAutoFilledRef = useRef(false);
+  const fileRef = useRef(null);
 
   useEffect(() => {
     return () => {
@@ -98,9 +104,10 @@ function App() {
   }
 
   function handleTitleChange(nextTitle) {
+    titleAutoFilledRef.current = false;
     setTitle(nextTitle);
     if (epubBlob && exportTitle(nextTitle, file) !== exportTitle(title, file)) {
-      setEpubBlob(null);
+      invalidateContent({ keepExporter: true });
       updateStatus("书名已更改，请重新生成");
     }
   }
@@ -108,7 +115,7 @@ function App() {
   function handleAuthorChange(nextAuthor) {
     setAuthor(nextAuthor);
     if (epubBlob && exportAuthor(nextAuthor) !== exportAuthor(author)) {
-      setEpubBlob(null);
+      invalidateContent({ keepExporter: true });
       updateStatus("作者已更改，请重新生成");
     }
   }
@@ -118,7 +125,7 @@ function App() {
     setSections(nextSections);
     setSelectedSectionIndex(nextIndex);
     setEditRevision(value => value + 1);
-    setEpubBlob(null);
+    invalidateContent({ keepExporter: true });
     updateStatus("已修改，请重新生成");
   }
 
@@ -129,7 +136,7 @@ function App() {
     setSelectedSectionIndex(previous.index);
     setEditHistory(history => history.slice(0, -1));
     setEditRevision(value => value + 1);
-    setEpubBlob(null);
+    invalidateContent({ keepExporter: true });
     updateStatus("已撤销，请重新生成");
   }
 
@@ -143,7 +150,7 @@ function App() {
       const nextCover = await readCover(selected);
       setCover(nextCover);
       invalidateContent();
-      if (file) {
+      if (fileRef.current) {
         updateStatus("封面已更新，请重新生成");
       }
     } catch (error) {
@@ -164,23 +171,28 @@ function App() {
 
   function handleFileChange(event) {
     const selectedFile = event.target.files?.[0];
+    event.target.value = "";
 
     if (!selectedFile) {
       return;
     }
 
     if (!selectedFile.name.toLowerCase().endsWith(".txt")) {
+      fileRef.current = null;
       setFile(null);
       resetParsedState();
       updateStatus("请选择 .txt 文件", "error");
       return;
     }
 
+    fileRef.current = selectedFile;
     setFile(selectedFile);
     resetParsedState();
 
-    if (!title) {
-      setTitle(exportTitle(title, selectedFile));
+    if (!title || titleAutoFilledRef.current) {
+      const nextTitle = fileStem(selectedFile);
+      setTitle(nextTitle);
+      titleAutoFilledRef.current = Boolean(nextTitle);
     }
 
     updateStatus("");
@@ -207,7 +219,7 @@ function App() {
     }
 
     setConverting(true);
-    setEpubBlob(null);
+    invalidateContent({ keepExporter: true });
     updateStatus("生成中", "working");
 
     try {
@@ -256,11 +268,9 @@ function App() {
       return;
     }
 
-    const bookTitle = exportTitle(title, file) || "book";
-
     downloadBlob(
       epubBlob,
-      `${safeFilename(bookTitle)}.epub`,
+      `${safeFilename(exportTitle(title, file))}.epub`,
     )
 
     setDownloaded(true);
@@ -274,43 +284,17 @@ function App() {
   const selectedSection = sections[selectedSectionIndex];
   const workflowStep = epubBlob ? 3 : file ? 2 : 1;
 
-  useLayoutEffect(() => {
-    const workflow = workflowRef.current;
-    const indicator = workflowIndicatorRef.current;
-    if (!workflow || !indicator) return;
-
-    let rafId = 0;
-
-    function positionIndicator() {
-      const items = workflow.querySelectorAll('.workflow-steps li');
-      const current = items[workflowStep - 1];
-      if (!current) return;
-      const style = getComputedStyle(current);
-      const padLeft = parseFloat(style.paddingLeft) || 0;
-      const padRight = parseFloat(style.paddingRight) || 0;
-      const left = current.offsetLeft + padLeft;
-      const width = Math.max(24, current.offsetWidth - padLeft - padRight);
-      indicator.style.transform = `translateX(${left}px)`;
-      indicator.style.width = `${width}px`;
-      if (!indicator.dataset.ready) {
-        rafId = requestAnimationFrame(() => {
-          indicator.dataset.ready = 'true';
-        });
-      }
-    }
-
-    positionIndicator();
-
-    const observer = typeof ResizeObserver !== 'undefined'
-      ? new ResizeObserver(positionIndicator)
-      : null;
-    observer?.observe(workflow);
-
-    return () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      observer?.disconnect();
-    };
-  }, [workflowStep]);
+  useSlidingIndicator(workflowRef, workflowIndicatorRef, (workflow, indicator) => {
+    const current = workflow.querySelectorAll('.workflow-steps li')[workflowStep - 1];
+    if (!current) return false;
+    const style = getComputedStyle(current);
+    const padLeft = parseFloat(style.paddingLeft) || 0;
+    const padRight = parseFloat(style.paddingRight) || 0;
+    const left = current.offsetLeft + padLeft;
+    const width = Math.max(24, current.offsetWidth - padLeft - padRight);
+    indicator.style.transform = `translateX(${left}px)`;
+    indicator.style.width = `${width}px`;
+  }, workflowStep);
 
   return (
     <main className="page">
@@ -375,7 +359,7 @@ function App() {
             />
             <div className={`chapter-detail${selectedSection ? "" : " is-empty"}`}>
               {selectedSection && <SectionEditor
-                key={`${selectedSectionIndex}-${editRevision}-${file?.name}-${encoding}-${presetId}`}
+                key={`${selectedSectionIndex}-${editRevision}`}
                 section={selectedSection}
                 previous={sections[selectedSectionIndex - 1]}
                 disabled={converting}
@@ -387,7 +371,7 @@ function App() {
               <ChapterPreview
                 section={selectedSection}
                 presetId={presetId}
-                sectionKey={`${selectedSectionIndex}-${presetId}-${editRevision}`}
+                sectionKey={`${selectedSectionIndex}-${editRevision}`}
               />
             </div>
           </section>

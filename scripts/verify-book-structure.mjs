@@ -2,7 +2,20 @@ import assert from "node:assert/strict";
 import JSZip from "jszip";
 
 import { createEpub } from "../src/utils/epub.js";
+import { buildHierarchy } from "../src/utils/hierarchy.js";
 import { parseBookSections } from "../src/utils/text.js";
+
+function ancestry(sections, index) {
+    const entries = buildHierarchy(sections);
+    let part = "";
+    let volume = "";
+    for (let cur = entries[index].parentIndex; cur !== null; cur = entries[cur].parentIndex) {
+        const s = entries[cur].section;
+        if (s.type === "volume") volume = s.title;
+        if (s.type === "part") part = s.title;
+    }
+    return { part, volume };
+}
 
 const withVolumes = `这是简介第一段
 这是简介第二段
@@ -28,8 +41,8 @@ assert.deepEqual(
 );
 assert.deepEqual(volumeSections[0].paragraphs, ["这是简介第一段", "这是简介第二段"]);
 assert.deepEqual(volumeSections[1].paragraphs, ["本卷说明"]);
-assert.equal(volumeSections[2].volumeTitle, "第一卷 风起");
-assert.equal(volumeSections[5].volumeTitle, "第二卷 归途");
+assert.equal(ancestry(volumeSections, 2).volume, "第一卷 风起");
+assert.equal(ancestry(volumeSections, 5).volume, "第二卷 归途");
 
 const withoutVolumes = parseBookSections(`无卷小说简介
 第一章 开始
@@ -41,7 +54,7 @@ assert.deepEqual(
     withoutVolumes.map((section) => section.type),
     ["intro", "chapter", "chapter"],
 );
-assert.equal(withoutVolumes[1].volumeTitle, "");
+assert.equal(ancestry(withoutVolumes, 1).volume, "");
 
 const bracketedVolume = parseBookSections(`书名：我不是戏神
 作者：三九音域
@@ -63,7 +76,7 @@ assert.deepEqual(
     ["intro", "volume", "chapter"],
 );
 assert.equal(bracketedVolume[1].title, "【第一卷：戏中人】");
-assert.equal(bracketedVolume[2].volumeTitle, "【第一卷：戏中人】");
+assert.equal(ancestry(bracketedVolume, 2).volume, "【第一卷：戏中人】");
 assert.equal(bracketedVolume[2].title, "第1章 戏鬼回家");
 
 const partAsVolume = parseBookSections(`故事简介
@@ -82,13 +95,13 @@ assert.deepEqual(
     ["intro", "part", "chapter", "part", "chapter"],
 );
 assert.equal(partAsVolume[1].title, "【第一部：戏中人】");
-assert.equal(partAsVolume[2].partTitle, "【第一部：戏中人】");
-assert.equal(partAsVolume[2].volumeTitle, "");
+assert.equal(ancestry(partAsVolume, 2).part, "【第一部：戏中人】");
+assert.equal(ancestry(partAsVolume, 2).volume, "");
 assert.deepEqual(partAsVolume[2].paragraphs, [
     "第一部电影只是正文中的普通说法",
 ]);
 assert.equal(partAsVolume[3].title, "第二部 终局");
-assert.equal(partAsVolume[4].partTitle, "第二部 终局");
+assert.equal(ancestry(partAsVolume, 4).part, "第二部 终局");
 
 const volumeMentionsInBody = parseBookSections(`第一章 开始
 这是正常正文
@@ -255,8 +268,6 @@ const withoutHeadings = parseBookSections("只有正文第一段\n只有正文�
 assert.deepEqual(withoutHeadings, [{
     type: "chapter",
     title: "正文",
-    partTitle: "",
-    volumeTitle: "",
     paragraphs: ["只有正文第一段", "只有正文第二段"],
 }]);
 
@@ -351,8 +362,8 @@ assert.deepEqual(
         ["chapter", "Epilogue"],
     ],
 );
-assert.equal(variantSections[1].partTitle, "Part 1: Awakening");
-assert.equal(variantSections[2].volumeTitle, "=== Vol.1 风起 ===");
+assert.equal(ancestry(variantSections, 1).part, "Part 1: Awakening");
+assert.equal(ancestry(variantSections, 2).volume, "=== Vol.1 风起 ===");
 assert.deepEqual(variantSections[2].paragraphs, ["开篇内容。", "***"]);
 assert.deepEqual(variantSections[3].paragraphs, [
     "第一段正文。",
@@ -387,5 +398,83 @@ assert.match(
     await variantZip.file("OEBPS/section-6.xhtml").async("string"),
     /<h2 class="head"><span>第3章<\/span><br\/>落幕<\/h2>/,
 );
+assert.match(
+    await variantZip.file("OEBPS/section-8.xhtml").async("string"),
+    /<h2 class="head"><span>Epilogue<\/span><\/h2>/,
+);
+
+// 回归测试：括号误切防护、分隔线/广告行后独立句号标题、镜像句号标题、全角数字、装饰框句号与空书名兜底。
+const guarded = parseBookSections(`第一章 开始
+他买了一本新书。
+《第一部电影上映了。》
+《尾声之歌》
+【第一章写得太好了。】
+【第二章》
+继续正文。`);
+assert.equal(guarded.length, 1);
+assert.deepEqual(guarded[0].paragraphs, [
+    "他买了一本新书。",
+    "《第一部电影上映了。》",
+    "《尾声之歌》",
+    "【第一章写得太好了。】",
+    "【第二章》",
+    "继续正文。",
+]);
+
+const compactBracketed = parseBookSections(`【第一卷戏中人】
+【第一章风起】
+正文甲
+[第二章云涌]
+正文乙
+【番外旧事】
+正文丙`);
+assert.deepEqual(
+    compactBracketed.map((s) => [s.type, s.title]),
+    [
+        ["volume", "【第一卷戏中人】"],
+        ["chapter", "【第一章风起】"],
+        ["chapter", "[第二章云涌]"],
+        ["chapter", "【番外旧事】"],
+    ],
+);
+
+const afterDiscard = parseBookSections(`正文
+
+------------
+第七十章 欲望的局限，原罪的诅咒。
+
+    正文一。
+    第七十章 欲望的局限，原罪的诅咒。
+
+    已加入书签
+第七十一章 另一段诅咒。
+
+    正文二。
+
+=== 第七十二章 装饰框句号。 ===
+
+    正文三。
+
+第１卷 全角卷
+第１章 全角章
+    正文四。`);
+assert.deepEqual(
+    afterDiscard.map((s) => [s.type, s.title]),
+    [
+        ["intro", "简介"],
+        ["chapter", "第七十章 欲望的局限，原罪的诅咒"],
+        ["chapter", "第七十一章 另一段诅咒"],
+        ["chapter", "=== 第七十二章 装饰框句号 ==="],
+        ["volume", "第１卷 全角卷"],
+        ["chapter", "第１章 全角章"],
+    ],
+);
+assert.deepEqual(afterDiscard[1].paragraphs, ["正文一。"]);
+
+const emptyTitleEpub = await createEpub({ title: null, author: "   ", sections: guarded });
+const emptyTitleZip = await JSZip.loadAsync(await emptyTitleEpub.blob.arrayBuffer());
+const emptyTitleOpf = await emptyTitleZip.file("OEBPS/content.opf").async("string");
+assert.match(emptyTitleOpf, /<dc:title>未命名书籍<\/dc:title>/);
+assert.match(emptyTitleOpf, /<dc:creator>未知作者<\/dc:creator>/);
 
 console.log("简介、卷、章解析与 EPUB 结构验证通过");

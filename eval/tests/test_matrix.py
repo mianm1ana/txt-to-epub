@@ -8,6 +8,8 @@ from matrix import rounds
 class Order(unittest.TestCase):
     def test_rotates(self):
         plan=list(rounds(['a','b','c'],3))
-        self.assertEqual([arm for arm,_ in plan[::3]],['a','b','c'])
-        for arm in ('a','b','c'):
-            self.assertEqual([n for p,n in plan if p==arm],[1,2,3])
+        self.assertEqual(plan,[
+            ('a',1),('b',1),('c',1),
+            ('b',2),('c',2),('a',2),
+            ('c',3),('a',3),('b',3),
+        ])

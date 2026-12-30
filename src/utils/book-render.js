@@ -7,11 +7,11 @@ import {
 } from './headings.js';
 
 const VOLUME_TITLE_PATTERN = new RegExp(
-    `^(${VOLUME_CORE})(?:(?:\\s*${HEADING_SEPARATOR}\\s*|\\s+)(.*)|(?<![A-Za-z])(.*))$`,
+    `^(${VOLUME_CORE})(?:$|(?:\\s*${HEADING_SEPARATOR}\\s*|\\s+)(.*)|(?<![A-Za-z])(.*))$`,
     "i",
 );
 const CHAPTER_TITLE_PATTERN = new RegExp(
-    `^(?:${CHAPTER_PREFIX})?(${CHAPTER_CORE})(?:(?:\\s*${HEADING_SEPARATOR}\\s*|\\s+)(.*)|(?<![A-Za-z])(.*))$`,
+    `^(?:${CHAPTER_PREFIX})?(${CHAPTER_CORE})(?:$|(?:\\s*${HEADING_SEPARATOR}\\s*|\\s+)(.*)|(?<![A-Za-z])(.*))$`,
     "i",
 );
 
@@ -30,10 +30,6 @@ export function escapeXml(value = "") {
         .replace(/'/g, "&apos;");
 }
 
-/**
- * 根据内容类型生成标题。
- * 章节标题可拆成“章节编号 + 标题”，用于红色编号样式。
- */
 function createSectionHeading(section) {
     if (section.type === "volume" || section.type === "part") {
         const prefix = section.type;
@@ -64,12 +60,6 @@ function createSectionHeading(section) {
     return `<h2 class="intro-title"><span>${escapeXml(section.title)}</span></h2>`;
 }
 
-/**
- * 把简介、卷或章转成 EPUB 需要的 XHTML 文件内容。
- * 卷使用 h1，简介和章使用 h2。
- * @param {{type: string, title: string, paragraphs: string[]}} section
- * @param {number} index - 内容序号（从 0 开始）
- */
 export function createSectionXhtml(section, index) {
     const paragraphs = section.paragraphs
         .map((paragraph) => `<p>${escapeXml(paragraph)}</p>`)

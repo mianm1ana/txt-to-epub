@@ -1,17 +1,12 @@
-import { normalizeSections } from './hierarchy.js';
 import {
     CHAPTER_CORE,
     CHAPTER_PREFIX,
     CHINESE_NUMBER,
     HEADING_SEPARATOR,
     VOLUME_CORE,
-    unwrapFramedHeading,
+    unwrapCompactBracketHeading,
     unwrapHeadingDecorations,
 } from './headings.js';
-
-export async function decodeTxtFile(file, encoding) {
-    return decodeTxt(await file.arrayBuffer(), encoding);
-}
 
 /**
  * 解码 TXT，并尽量自动识别编码
@@ -56,8 +51,6 @@ function isScrapedJunkLine(line) {
  * @typedef {Object} BookSection
  * @property {"intro" | "part" | "volume" | "chapter"} type
  * @property {string} title
- * @property {string} volumeTitle
- * @property {string} partTitle
  * @property {string[]} paragraphs
  */
 
@@ -67,8 +60,7 @@ const PART_HEADING_PATTERN = new RegExp(`^(?:第\\s*[${CHINESE_NUMBER}]+\\s*部|
 function createHeadingPatterns(core, prefix = "") {
     const optionalPrefix = prefix ? `(?:${prefix})?` : "";
     return {
-        // 带括号的标题格式很明确，不要求前后必须有空行。
-        decorated: new RegExp(`^[【\\[［《]\\s*${optionalPrefix}${core}[^】\\]］》]*[】\\]］》]$`, "i"),
+        compact: new RegExp(`^${optionalPrefix}${core}(?:$|(?<![A-Za-z]).*)`, "i"),
         exact: new RegExp(`^${optionalPrefix}${core}$`, "i"),
         separated: new RegExp(`^${optionalPrefix}${core}\\s*${HEADING_SEPARATOR}\\s*\\S.*$`, "i"),
         spaced: new RegExp(`^${optionalPrefix}${core}\\s+\\S.*$`, "i"),
@@ -86,12 +78,13 @@ function isLikelyHeading(line, type, standalone = false) {
     }
 
     const patterns = HEADING_PATTERNS[type];
-
-    if (patterns.decorated.test(line)) {
-        return true;
+    const compact = unwrapCompactBracketHeading(line);
+    if (compact !== null) {
+        const checkedCompact = standalone ? compact.replace(/。$/, "") : compact;
+        return Boolean(checkedCompact) && !/[。；;]/.test(checkedCompact) && patterns.compact.test(checkedCompact);
     }
 
-    const candidate = unwrapFramedHeading(line) ?? line;
+    const candidate = unwrapHeadingDecorations(line);
     if (!candidate) {
         return false;
     }
@@ -186,9 +179,9 @@ export function parseBookSections(text) {
         nextLine = readLine();
         let line = rawLine.trim();
         const precededByBlank = previousBlank;
-        previousBlank = !line;
 
         if (!line) {
+            previousBlank = true;
             continue;
         }
 
@@ -199,7 +192,7 @@ export function parseBookSections(text) {
 
         // 正文中缩进的、与当前章节同名的标题（抓取站在章内/章末重复插入）直接丢弃。
         if (currentSection?.type === "chapter" && /^\s/.test(rawLine)) {
-            const mirrored = normalizeHeading(line.replace(/免费阅读\.?$/, ""));
+            const mirrored = normalizeHeading(line.replace(/免费阅读\.?$/, "").replace(/。$/, ""));
             chapterKey ??= normalizeHeading(currentSection.title);
             if (mirrored === chapterKey) {
                 continue;
@@ -210,6 +203,8 @@ export function parseBookSections(text) {
         if (SEPARATOR_LINE.test(line)) {
             continue;
         }
+
+        previousBlank = false;
 
         // “(本章未完！)”把一句话截成两半：去掉标记，与下一行正文拼回去。
         if (SPLIT_MARKER.test(line)) {
@@ -256,7 +251,7 @@ export function parseBookSections(text) {
         }
 
         if (isChapterHeading) {
-            line = line.replace(/。$/, "");
+            line = line.replace(/。(?=\s*(?:[=*\-—~]{2,}|[】\]］》])?$)/, "");
             addIntroIfNeeded();
 
             // 只折叠正文开始前连续出现的同名标题，避免误删真正的同名章节。
@@ -283,12 +278,12 @@ export function parseBookSections(text) {
     }
 
     if (!currentSection && beforeFirstHeading.length > 0) {
-        return normalizeSections([{
+        return [{
             type: "chapter",
             title: "正文",
             paragraphs: beforeFirstHeading,
-        }]);
+        }];
     }
 
-    return normalizeSections(sections);
+    return sections;
 }

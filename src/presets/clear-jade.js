@@ -4,7 +4,7 @@ export const clearJadePreset = createNovelPreset({
     id: "clear-jade-novel",
     name: "霁青",
     description: "雨落得再久，天也总会晴。为那些穿过阴翳、终于见到远山的故事。",
-    styleRule: "没有标题时保留为一个正文章节；正文首行缩进两字，行距清朗舒展。",
+    styleRule: "正文首行缩进两字，行距清朗舒展。",
     sampleText: `那年秋天，林疏被一场连绵不绝的山雨困在云岭小驿，也困在自己不愿提起的旧事里。整整半月不见天光，直到某个清晨推门而出，万顷浓雾散尽，群山如洗，正安静地横在眼前。
 
 第一部 宿雨初歇
@@ -21,29 +21,19 @@ export const clearJadePreset = createNovelPreset({
     css: `/* 霁青：雨后瓷色与从容留白。文字沉稳，线条轻浅，主次由此分明。 */
 body {
     max-width: 36em;
-    margin: 0 auto;
     padding: 0 1.25em 3em;
     color: #263d38;
     font-family: "Source Han Serif SC", "Noto Serif CJK SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
-    font-size: 100%;
     line-height: 1.94;
-    line-break: strict;
-    text-align: justify;
-    text-justify: inter-ideograph;
 }
 
 p {
     margin: 0.7em 0;
     line-height: 1.94;
-    text-indent: 2em;
-    overflow-wrap: break-word;
-    orphans: 2;
-    widows: 2;
 }
 
 .opening {
     max-width: 31em;
-    margin: 0 auto;
     padding: 0.2em 0.4em 2.4em;
 }
 
@@ -52,11 +42,6 @@ p {
 h1,
 h2 {
     color: #24453e;
-    font-weight: normal;
-    text-indent: 0;
-    overflow-wrap: break-word;
-    page-break-after: avoid;
-    break-after: avoid;
 }
 
 /* 部首像雨后山门，以淡青竖线收束。 */
@@ -72,7 +57,6 @@ h1.part-title {
 }
 
 .part-number {
-    display: inline-block;
     margin-bottom: 0.5em;
     color: #3b7568;
     font-size: 0.44em;
@@ -109,7 +93,6 @@ h1.volume-title {
 }
 
 .volume-number {
-    display: inline-block;
     margin-bottom: 0.4em;
     color: #3b7568;
     font-size: 0.5em;
@@ -137,7 +120,6 @@ h2.intro-title {
     text-align: left;
 }
 
-.opening--intro p:first-of-type { text-indent: 0; }
 .opening--intro::after {
     content: "◇";
     display: block;
@@ -162,7 +144,6 @@ h2.head {
 
 /* 左内边距多出的一格抵消框内末字字距；右外边距抵消标题自身的左补偿。 */
 h2.head span {
-    display: inline-block;
     margin: 0 0.19em 0.7em 0;
     padding: 0.2em 0.6em 0.2em 0.79em;
     border: 1px solid #82aa9e;
@@ -198,31 +179,26 @@ nav#toc h1 {
     color: #3b7568;
     font-size: 1.45em;
     letter-spacing: 0.24em;
-    line-height: 1.5;
-}
-
-nav#toc ol {
-    margin: 0;
-    padding: 0;
-    list-style: none;
 }
 
 nav#toc ol ol {
     margin: 0 0 0.6em;
-    padding-left: 1.4em;
 }
 
-nav#toc li { margin: 0; line-height: 1.6; }
-
 nav#toc a {
-    display: block;
     padding: 0.3em 0;
     color: #24453e;
-    text-decoration: none;
-    overflow-wrap: break-word;
 }
 
 nav#toc ol ol a { color: #46645c; }
+
+@media (prefers-color-scheme: dark) {
+    html, body { background-color: #161d1b; color: #d8e6e2; }
+    .opening p, nav#toc ol ol a { color: #b0cbc3; }
+    h1, h2, h1.part-title, h1.volume-title, nav#toc a { color: #e2f0ec; }
+    .part-number, .volume-number, h2.intro-title, .opening--intro::after, h2.head span, nav#toc h1 { color: #85bfb0; }
+    h1.part-title, .opening--part::after, h1.volume-title, h2.intro-title, h2.head span, h2.head::after, nav#toc h1 { border-color: #4f7a6e; }
+}
 
 @media (max-width: 480px) {
     body { padding-left: 0.8em; padding-right: 0.8em; }

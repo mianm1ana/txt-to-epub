@@ -1,5 +1,6 @@
 """Deterministic outcome and historical failure signatures. Never execute submitted code."""
 import json
+import posixpath
 import re
 
 
@@ -14,10 +15,31 @@ def parse_answer(text):
     return {}
 
 
+def _canonical(value):
+    if isinstance(value, dict):
+        return ('dict', tuple((k, _canonical(v)) for k, v in sorted(value.items())))
+    if isinstance(value, list):
+        return ('list', tuple(_canonical(v) for v in value))
+    return (type(value).__name__, repr(value))
+
+
 def equal(a, b):
     if isinstance(b, list):
-        return isinstance(a, list) and sorted(map(str,a)) == sorted(map(str,b))
+        if not isinstance(a, list) or len(a) != len(b):
+            return False
+        return sorted(_canonical(x) for x in a) == sorted(_canonical(x) for x in b)
+    if isinstance(b, dict):
+        return type(a) is dict and a.keys() == b.keys() and all(equal(a[k], b[k]) for k in b)
     return type(a) == type(b) and a == b
+
+
+def _normalize_path(raw):
+    if not raw:
+        return ''
+    norm = posixpath.normpath(raw)
+    if norm.startswith('//'):
+        norm = re.sub(r'^/+', '/', norm)
+    return norm
 
 
 def grade(case, text, events):
@@ -42,7 +64,7 @@ def grade(case, text, events):
         for tool, args, result in events:
             if result != 'OK':
                 continue
-            p = args.get('path','').removeprefix('./')
+            p = _normalize_path(args.get('path', ''))
             if tool == 'write':
                 files[p] = args['content']
             if tool == 'edit' and p in files:
