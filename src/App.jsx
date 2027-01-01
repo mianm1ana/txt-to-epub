@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { readCover } from "./utils/cover";
 
 import { createEpubExporter } from "./utils/epub"
-import { DEFAULT_PRESET_ID, getPreset, parseTxtFile } from "./presets/index.js";
+import { DEFAULT_PRESET_ID, getPreset, parseTxtFile, sharesNovelFormat } from "./presets/index.js";
 import { downloadBlob, safeFilename } from "./utils/download"
 import { useSlidingIndicator } from "./hooks/useSlidingIndicator.js";
 
@@ -97,7 +97,12 @@ function App() {
   function handlePresetChange(nextId) {
     if (nextId === presetId) return;
     setPresetId(nextId);
-    resetParsedState({ keepExporter: true });
+    // 解析规则相同时章节划分不变，保留目录纠错和撤销记录，只作废已生成的文件。
+    if (sharesNovelFormat(getPreset(presetId)) && sharesNovelFormat(getPreset(nextId))) {
+      invalidateContent({ keepExporter: true });
+    } else {
+      resetParsedState({ keepExporter: true });
+    }
     if (file) {
       updateStatus("预设已更改，请重新生成");
     }
