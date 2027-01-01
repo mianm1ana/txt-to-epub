@@ -75,6 +75,12 @@ npm run lint
 npm run verify:book-structure
 ```
 
+用官方 EPUBCheck 校验样书（需要 Docker，首次运行会下载校验器和 Java 镜像，不包含在 `npm run check` 中）：
+
+```bash
+npm run epubcheck
+```
+
 生成生产构建：
 
 ```bash

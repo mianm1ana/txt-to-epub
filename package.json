@@ -13,6 +13,7 @@
     "preview": "vite preview",
     "verify": "node --test scripts/verify-book-structure.mjs scripts/verify-cover.mjs scripts/verify-hierarchy.mjs scripts/verify-presets.mjs scripts/verify-section-edit.mjs",
     "check": "npm run verify && npm run lint && npm run build",
+    "epubcheck": "node scripts/epubcheck.mjs",
     "verify:book-structure": "node scripts/verify-book-structure.mjs",
     "verify:cover": "node scripts/verify-cover.mjs",
     "verify:presets": "node scripts/verify-presets.mjs",
