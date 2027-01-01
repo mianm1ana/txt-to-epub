@@ -92,6 +92,9 @@ function BookForm({
                         <option value="auto">自动</option>
                         <option value="utf-8">UTF-8</option>
                         <option value="gb18030">GBK / GB18030</option>
+                        <option value="big5">Big5（繁体）</option>
+                        <option value="utf-16le">UTF-16 LE</option>
+                        <option value="utf-16be">UTF-16 BE</option>
                     </select>
                 </label>
             </fieldset>

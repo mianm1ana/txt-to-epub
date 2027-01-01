@@ -3,7 +3,31 @@ import JSZip from "jszip";
 
 import { createEpub } from "../src/utils/epub.js";
 import { buildHierarchy } from "../src/utils/hierarchy.js";
-import { parseBookSections } from "../src/utils/text.js";
+import { decodeTxt, parseBookSections } from "../src/utils/text.js";
+
+// 编码识别：正常文件结果不变，个别坏字节不拖累整本书。
+const encodingSample = "第一章 雪夜\n　　他推开门，外面下着雪。\n";
+const utf8 = [...new TextEncoder().encode(encodingSample)];
+const utf16 = (littleEndian) => {
+    const view = new DataView(new ArrayBuffer(encodingSample.length * 2 + 2));
+    [0xFEFF, ...Array.from(encodingSample, (char) => char.charCodeAt(0))]
+        .forEach((code, index) => view.setUint16(index * 2, code, littleEndian));
+    return view.buffer;
+};
+const decode = (bytes, encoding) => decodeTxt(new Uint8Array(bytes).buffer, encoding);
+assert.equal(decode(utf8), encodingSample);
+assert.equal(decode([0xEF, 0xBB, 0xBF, ...utf8]), encodingSample);
+assert.equal(decode([...utf8, 0xFF]), `${encodingSample}\uFFFD`);
+assert.equal(decodeTxt(utf16(true)), encodingSample);
+assert.equal(decodeTxt(utf16(false)), encodingSample);
+assert.equal(decode([]), "");
+// “第一章 雪夜”的 GBK 字节，短文件与跨统计分块的长文件都要识别。
+const gbk = [0xB5, 0xDA, 0xD2, 0xBB, 0xD5, 0xC2, 0x20, 0xD1, 0xA9, 0xD2, 0xB9, 0x0A];
+assert.equal(decode(gbk), "第一章 雪夜\n");
+assert.equal(decode(Array(10000).fill(gbk).flat()), "第一章 雪夜\n".repeat(10000));
+const longUtf8 = Array(3000).fill(utf8).flat();
+assert.equal(decode([...longUtf8, 0xFF]), `${encodingSample.repeat(3000)}\uFFFD`);
+assert.equal(decode([0xB2, 0xC4, 0xA4, 0x40, 0xB3, 0xB9], "big5"), "第一章");
 
 function ancestry(sections, index) {
     const entries = buildHierarchy(sections);
