@@ -15,3 +15,16 @@ export function mergeWithPrevious(sections, index) {
         ...sections.slice(index + 1),
     ];
 }
+
+/** 以指定段落为标题拆出新章，其后的段落归入新章。 */
+export function splitSection(sections, index, paragraphIndex) {
+    const current = sections[index];
+    const title = current?.paragraphs[paragraphIndex]?.trim();
+    if (!title) throw new Error('请选择要作为新章标题的段落');
+    return [
+        ...sections.slice(0, index),
+        { ...current, paragraphs: current.paragraphs.slice(0, paragraphIndex) },
+        { type: 'chapter', title, paragraphs: current.paragraphs.slice(paragraphIndex + 1) },
+        ...sections.slice(index + 1),
+    ];
+}

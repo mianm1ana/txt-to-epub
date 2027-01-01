@@ -13,7 +13,7 @@ import BookForm from './components/BookForm';
 
 import './App.css';
 import SectionEditor from './components/SectionEditor';
-import { editSection, mergeWithPrevious } from './utils/section-edit.js';
+import { editSection, mergeWithPrevious, splitSection } from './utils/section-edit.js';
 import PresetPreview from './components/PresetPreview';
 import ThemeSwitch from './components/ThemeSwitch';
 
@@ -371,6 +371,7 @@ function App() {
                 canUndo={editHistory.length > 0}
                 onSave={values => applySectionEdit(editSection(sections, selectedSectionIndex, values))}
                 onMerge={() => applySectionEdit(mergeWithPrevious(sections, selectedSectionIndex), selectedSectionIndex - 1)}
+                onSplit={paragraphIndex => applySectionEdit(splitSection(sections, selectedSectionIndex, paragraphIndex), selectedSectionIndex + 1)}
                 onUndo={undoSectionEdit}
               />}
               <ChapterPreview
