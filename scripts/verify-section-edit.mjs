@@ -64,7 +64,7 @@ const splitZip = await JSZip.loadAsync(await splitBook.blob.arrayBuffer());
 assert.match(await splitZip.file('OEBPS/section-2.xhtml').async('string'), /<p>甲<\/p>\s*<\/section>/);
 assert.match(await splitZip.file('OEBPS/section-3.xhtml').async('string'), /漏识别<\/h2>\s*<p>乙<\/p>/);
 assert.match(await splitZip.file('OEBPS/section-4.xhtml').async('string'), /第二卷/);
-assert.deepEqual([...(await splitZip.file('OEBPS/nav.xhtml').async('string')).matchAll(/section-(\d)\.xhtml/g)].map(m => m[1]), ['1', '2', '3', '4']);
+assert.deepEqual([...(await splitZip.file('OEBPS/nav.xhtml').async('string')).split('epub:type="landmarks"')[0].matchAll(/section-(\d)\.xhtml/g)].map(m => m[1]), ['1', '2', '3', '4']);
 const { blob, chapterCount } = await createEpub({ title: '纠错测试', sections: merged });
 assert.equal(chapterCount, 2);
 const zip = await JSZip.loadAsync(await blob.arrayBuffer());
