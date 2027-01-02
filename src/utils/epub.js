@@ -22,6 +22,19 @@ function createNavigationItems(sections) {
     return roots.map(render);
 }
 
+/** 地标供阅读器定位封面和正文起点。目录页不在 spine 中，按规范不能作为地标。 */
+function createLandmarks(sections, cover) {
+    const items = [];
+    if (cover) items.push('<li><a epub:type="cover" href="cover.xhtml">封面</a></li>');
+    const bodyStart = sections.findIndex(section => section.type !== 'intro');
+    if (bodyStart !== -1) {
+        items.push(`<li><a epub:type="bodymatter" href="section-${bodyStart + 1}.xhtml">正文</a></li>`);
+    }
+    // 只有简介且没有封面时没有地标，空列表不合规。
+    if (items.length === 0) return '';
+    return `<nav epub:type="landmarks" hidden="hidden"><h2>导航</h2><ol>${items.join('')}</ol></nav>`;
+}
+
 // 读取旧包的成本随包大小增长，只有足够多的章节仍在原位时才尝试复用。
 function canReuseSections({ positions, count }, sections) {
     const minimum = Math.ceil(Math.max(count, sections.length) / 10);
@@ -183,7 +196,7 @@ async function buildEpub({ title, author, sections, cover = null, presetId }, re
         ${createNavigationItems(sections).join("\n")}
       </ol>
     </nav>
-    ${cover ? '<nav epub:type="landmarks" hidden="hidden"><h2>导航</h2><ol><li><a epub:type="cover" href="cover.xhtml">封面</a></li></ol></nav>' : ""}
+    ${createLandmarks(sections, cover)}
   </body>
 </html>`
         );

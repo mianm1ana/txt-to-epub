@@ -8,10 +8,31 @@ import {
     unwrapHeadingDecorations,
 } from './headings.js';
 
+// 实际是 GBK 的文本按 UTF-8 解码时，替换字符占非 ASCII 字符的大半；
+// 只是夹带少量坏字节的 UTF-8 文本远低于此。
+const MAXIMUM_REPLACEMENT_RATIO = 0.1;
+
+function isMostlyUtf8(bytes) {
+    const decoder = new TextDecoder("utf-8");
+    const chunkSize = 1 << 16;
+    let replaced = 0;
+    let nonAscii = 0;
+    // 分块统计，避免为试探编码多保留一份全文。
+    for (let start = 0; start < bytes.length; start += chunkSize) {
+        const chunk = decoder.decode(bytes.subarray(start, start + chunkSize), { stream: true });
+        for (let index = 0; index < chunk.length; index++) {
+            const code = chunk.charCodeAt(index);
+            if (code > 0x7F) nonAscii++;
+            if (code === 0xFFFD) replaced++;
+        }
+    }
+    return replaced <= nonAscii * MAXIMUM_REPLACEMENT_RATIO;
+}
+
 /**
  * 解码 TXT，并尽量自动识别编码
  * @param {ArrayBuffer} buffer - 用户上传的 .txt 文件内容
- * @param {string} encoding - "auto" | "utf-8" | "gb18030" 等
+ * @param {string} encoding - "auto" 或 TextDecoder 支持的编码名
  * @returns {string} 解码后的纯文本
  */
 export function decodeTxt(buffer, encoding = "auto") {
@@ -19,14 +40,16 @@ export function decodeTxt(buffer, encoding = "auto") {
         return new TextDecoder(encoding).decode(buffer);
     }
 
-    //自动模式: 优先尝试UTF-8(fatal: true 表示遇到非法字节就报错)
+    const bytes = new Uint8Array(buffer);
+    if (bytes[0] === 0xFF && bytes[1] === 0xFE) return new TextDecoder("utf-16le").decode(buffer);
+    if (bytes[0] === 0xFE && bytes[1] === 0xFF) return new TextDecoder("utf-16be").decode(buffer);
+
+    // fatal: true 表示遇到非法字节就报错
     try {
-        return new TextDecoder("utf-8", {
-            fatal: true,
-        }).decode(buffer);
+        return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
     } catch {
-        // UTF-8 失败,就按中文最常见的GB18030(兼容GBK) 解码
-        return new TextDecoder("gb18030").decode(buffer);
+        // 少量坏字节不应让整本书乱码；其余按中文最常见的 GB18030（兼容 GBK）解码。
+        return new TextDecoder(isMostlyUtf8(bytes) ? "utf-8" : "gb18030").decode(buffer);
     }
 }
 

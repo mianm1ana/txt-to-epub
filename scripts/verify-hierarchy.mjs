@@ -96,4 +96,17 @@ assert.match(await zip.file('OEBPS/section-2.xhtml').async('string'), /class="pa
 assert.match(await zip.file('OEBPS/section-3.xhtml').async('string'), /class="volume-title"/);
 const opf = await zip.file('OEBPS/content.opf').async('string');
 assert.deepEqual([...opf.matchAll(/<itemref idref="section-(\d+)"/g)].map(m => Number(m[1])), sections.map((_, i) => i + 1));
+assert.match(nav, /epub:type="cover" href="cover\.xhtml"/);
+assert.match(nav, /epub:type="bodymatter" href="section-2\.xhtml"/);
+for (const [index, { type }] of changed.entries()) {
+    const xhtml = await zip.file(`OEBPS/section-${index + 1}.xhtml`).async('string');
+    assert.equal(xhtml.match(/<section [^>]*epub:type="(\w+)"/)?.[1], type === 'intro' ? undefined : type);
+}
+for (const [types, bodyStart] of [[['chapter'], '1'], [['intro', 'chapter'], '2'], [['intro'], undefined]]) {
+    const { blob } = await createEpub({ sections: types.map(type => ({ type, title: '标题', paragraphs: ['正文'] })) });
+    const landmarks = await (await JSZip.loadAsync(await blob.arrayBuffer())).file('OEBPS/nav.xhtml').async('string');
+    assert.equal(landmarks.match(/epub:type="bodymatter" href="section-(\d+)\.xhtml"/)?.[1], bodyStart);
+    assert.doesNotMatch(landmarks, /epub:type="cover"/);
+    assert.equal(landmarks.includes('epub:type="landmarks"'), bodyStart !== undefined);
+}
 console.log('三级解析、缺省层级、重复名称、纠错与导出嵌套关系验证通过');

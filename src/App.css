@@ -1088,6 +1088,49 @@
   margin-top: 10px;
 }
 
+.split-picker {
+  margin-top: 12px;
+}
+
+.split-picker .field {
+  gap: 5px;
+}
+
+.split-picker .field input {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+}
+
+.split-options {
+  max-height: 160px;
+  overflow-y: auto;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.split-options button {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--n7);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.split-options button:hover:not(:disabled) {
+  background: var(--n1);
+  color: var(--n10);
+}
+
 .chapter-preview {
   min-height: 0;
   display: flex;
@@ -1333,7 +1376,8 @@
     grid-template-columns: 1fr;
   }
 
-  .editor-actions button {
+  .editor-actions button,
+  .split-options button {
     min-height: 42px;
   }
 

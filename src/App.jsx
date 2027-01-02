@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { readCover } from "./utils/cover";
 
 import { createEpubExporter } from "./utils/epub"
-import { DEFAULT_PRESET_ID, getPreset, parseTxtFile } from "./presets/index.js";
+import { DEFAULT_PRESET_ID, getPreset, parseTxtFile, sharesNovelFormat } from "./presets/index.js";
 import { downloadBlob, safeFilename } from "./utils/download"
 import { useSlidingIndicator } from "./hooks/useSlidingIndicator.js";
 
@@ -13,7 +13,7 @@ import BookForm from './components/BookForm';
 
 import './App.css';
 import SectionEditor from './components/SectionEditor';
-import { editSection, mergeWithPrevious } from './utils/section-edit.js';
+import { editSection, mergeWithPrevious, splitSection } from './utils/section-edit.js';
 import PresetPreview from './components/PresetPreview';
 import ThemeSwitch from './components/ThemeSwitch';
 
@@ -97,7 +97,12 @@ function App() {
   function handlePresetChange(nextId) {
     if (nextId === presetId) return;
     setPresetId(nextId);
-    resetParsedState({ keepExporter: true });
+    // 解析规则相同时章节划分不变，保留目录纠错和撤销记录，只作废已生成的文件。
+    if (sharesNovelFormat(getPreset(presetId)) && sharesNovelFormat(getPreset(nextId))) {
+      invalidateContent({ keepExporter: true });
+    } else {
+      resetParsedState({ keepExporter: true });
+    }
     if (file) {
       updateStatus("预设已更改，请重新生成");
     }
@@ -366,6 +371,7 @@ function App() {
                 canUndo={editHistory.length > 0}
                 onSave={values => applySectionEdit(editSection(sections, selectedSectionIndex, values))}
                 onMerge={() => applySectionEdit(mergeWithPrevious(sections, selectedSectionIndex), selectedSectionIndex - 1)}
+                onSplit={paragraphIndex => applySectionEdit(splitSection(sections, selectedSectionIndex, paragraphIndex), selectedSectionIndex + 1)}
                 onUndo={undoSectionEdit}
               />}
               <ChapterPreview

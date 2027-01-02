@@ -61,6 +61,8 @@ function createSectionHeading(section) {
 }
 
 export function createSectionXhtml(section, index) {
+    // 简介没有对应的标准语义词，不标注。
+    const semantics = section.type === 'intro' ? '' : ` epub:type="${section.type}"`;
     const paragraphs = section.paragraphs
         .map((paragraph) => `<p>${escapeXml(paragraph)}</p>`)
         .join("\n");
@@ -71,6 +73,7 @@ export function createSectionXhtml(section, index) {
 <!DOCTYPE html>
 <html
   xmlns="http://www.w3.org/1999/xhtml"
+  xmlns:epub="http://www.idpf.org/2007/ops"
   xml:lang="zh-CN"
   lang="zh-CN"
 >
@@ -80,7 +83,7 @@ export function createSectionXhtml(section, index) {
     <link rel="stylesheet" type="text/css" href="style.css"/>
   </head>
   <body>
-    <section id="section-${index + 1}"${['intro', 'part', 'volume'].includes(section.type) ? ` class="opening opening--${section.type}"` : ""}>
+    <section id="section-${index + 1}"${semantics}${['intro', 'part', 'volume'].includes(section.type) ? ` class="opening opening--${section.type}"` : ""}>
       ${heading}
       ${paragraphs}
     </section>
